@@ -1,0 +1,101 @@
+codigo_criba,especie,nombre_cientifico,sector,fila,columna,fecha_siembra,dds_emergencia,pct_emergencia,altura_cm,dds_inicio_tuberizacion,dds_inicio_floracion,dds_plena_floracion,dds_madurez,periodo_vegetativo,num_tuberculos_planta,peso_tuberculos_planta_g,rendimiento_tha,habito_planta,color_flor_rhs,forma_tuberculo,color_piel_rhs,color_pulpa_rhs,observaciones
+CRIBA-M01,Mashua,Tropaeolum tuberosum,1,1,1,2026-11-17,30,98.5,43.8,125,93,110,204,204,21,948,29.2,Rastrero,Orange-Red 33A,Cónico,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M02,Mashua,Tropaeolum tuberosum,1,1,2,2026-11-17,22,78.7,45.0,135,117,128,203,203,40,979,24.1,Rastrero,Yellow 13A,Claviforme,Yellow 11B,Yellow 11B,Dato ficticio de demostración
+CRIBA-M03,Mashua,Tropaeolum tuberosum,1,1,3,2026-11-17,27,73.3,61.6,108,108,125,226,226,29,547,12.5,Rastrero,Orange-Red 33A,Claviforme,Orange 25B,Yellow 11B,Dato ficticio de demostración
+CRIBA-M04,Mashua,Tropaeolum tuberosum,1,2,1,2026-11-17,31,74.7,59.9,104,126,142,203,203,33,610,14.2,Trepador,Red 45A,Claviforme,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M05,Mashua,Tropaeolum tuberosum,1,2,2,2026-11-17,29,79.0,52.0,111,105,120,205,205,48,988,24.4,Trepador,Yellow 13A,Elipsoide,Yellow 11B,Yellow 11B,Dato ficticio de demostración
+CRIBA-M06,Mashua,Tropaeolum tuberosum,1,2,3,2026-11-17,23,86.3,56.9,110,111,129,209,209,22,900,24.3,Trepador,Red 45A,Claviforme,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M07,Mashua,Tropaeolum tuberosum,1,3,1,2026-11-17,34,73.9,42.4,105,107,119,230,230,40,466,10.8,Trepador,Red 45A,Claviforme,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M08,Mashua,Tropaeolum tuberosum,1,3,2,2026-11-17,20,98.3,59.7,122,100,111,239,239,44,519,15.9,Trepador,Orange-Red 33A,Claviforme,Greyed-Purple 187A,White 155D,Dato ficticio de demostración
+CRIBA-M09,Mashua,Tropaeolum tuberosum,1,3,3,2026-11-17,32,97.7,56.1,131,95,107,210,210,48,859,26.2,Rastrero,Red 45A,Claviforme,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M10,Mashua,Tropaeolum tuberosum,1,4,1,2026-11-17,31,91.1,47.0,124,104,115,209,209,41,484,13.8,Rastrero,Orange-Red 33A,Elipsoide,Orange 25B,Yellow 11B,Dato ficticio de demostración
+CRIBA-M11,Mashua,Tropaeolum tuberosum,1,4,2,2026-11-17,28,79.9,64.4,109,116,129,234,234,50,778,19.4,Rastrero,Yellow 13A,Claviforme,Orange 25B,Yellow 11B,Dato ficticio de demostración
+CRIBA-M12,Mashua,Tropaeolum tuberosum,1,4,3,2026-11-17,34,97.2,55.8,135,115,130,225,225,40,808,24.5,Trepador,Orange-Red 33A,Cónico,Greyed-Purple 187A,Yellow 11B,Dato ficticio de demostración
+CRIBA-M13,Mashua,Tropaeolum tuberosum,1,5,1,2026-11-17,34,76.5,40.0,121,128,138,203,203,37,504,12.0,Rastrero,Red 45A,Claviforme,Greyed-Purple 187A,Yellow 11B,Dato ficticio de demostración
+CRIBA-M14,Mashua,Tropaeolum tuberosum,1,5,2,2026-11-17,26,89.2,64.1,109,130,145,216,216,23,755,21.0,Rastrero,Red 45A,Elipsoide,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M15,Mashua,Tropaeolum tuberosum,1,5,3,2026-11-17,29,74.4,73.2,106,111,121,216,216,36,890,20.7,Rastrero,Orange-Red 33A,Claviforme,Yellow 11B,Yellow 11B,Dato ficticio de demostración
+CRIBA-M16,Mashua,Tropaeolum tuberosum,2,1,1,2026-11-17,20,93.2,54.7,119,95,105,216,216,31,930,27.1,Rastrero,Yellow 13A,Claviforme,Orange 25B,White 155D,Dato ficticio de demostración
+CRIBA-M17,Mashua,Tropaeolum tuberosum,2,1,2,2026-11-17,27,89.2,48.0,112,105,120,225,225,31,632,17.6,Rastrero,Orange-Red 33A,Elipsoide,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M18,Mashua,Tropaeolum tuberosum,2,1,3,2026-11-17,29,79.6,52.3,113,105,122,207,208,48,997,24.5,Trepador,Yellow 13A,Elipsoide,Yellow 11B,White 155D,Dato ficticio de demostración (simula un posible duplicado de CRIBA-M05)
+CRIBA-M19,Mashua,Tropaeolum tuberosum,2,2,1,2026-11-17,20,85.4,71.3,122,95,106,207,207,35,797,21.3,Rastrero,Red 45A,Claviforme,Yellow 11B,Yellow 11B,Dato ficticio de demostración
+CRIBA-M20,Mashua,Tropaeolum tuberosum,2,2,2,2026-11-17,32,85.0,41.1,105,100,117,210,210,48,530,14.1,Trepador,Yellow 13A,Cónico,Orange 25B,White 155D,Dato ficticio de demostración
+CRIBA-M21,Mashua,Tropaeolum tuberosum,2,2,3,2026-11-17,31,76.4,72.0,135,98,116,201,201,23,414,9.9,Rastrero,Red 45A,Cónico,Greyed-Purple 187A,Yellow 11B,Dato ficticio de demostración
+CRIBA-M22,Mashua,Tropaeolum tuberosum,2,3,1,2026-11-17,28,78.0,50.4,132,105,119,237,237,46,733,17.9,Rastrero,Orange-Red 33A,Claviforme,Yellow 11B,White 155D,Dato ficticio de demostración
+CRIBA-M23,Mashua,Tropaeolum tuberosum,2,3,2,2026-11-17,33,95.2,60.9,132,98,106,234,234,47,555,16.5,Trepador,Orange-Red 33A,Claviforme,Greyed-Purple 187A,Yellow 11B,Dato ficticio de demostración
+CRIBA-M24,Mashua,Tropaeolum tuberosum,2,3,3,2026-11-17,25,76.0,53.0,139,97,113,235,235,36,463,11.0,Trepador,Orange-Red 33A,Claviforme,Greyed-Purple 187A,Yellow 11B,Dato ficticio de demostración
+CRIBA-M25,Mashua,Tropaeolum tuberosum,2,4,1,2026-11-17,26,79.8,41.1,106,122,131,228,228,34,975,24.3,Trepador,Yellow 13A,Claviforme,Orange 25B,Yellow 11B,Dato ficticio de demostración
+CRIBA-U01,Olluco,Ullucus tuberosus,2,4,2,2026-11-17,33,84.7,42.5,134,130,142,232,232,65,376,10.0,Semierecto,Red-Purple 63B,Esférico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U02,Olluco,Ullucus tuberosus,2,4,3,2026-11-17,37,84.4,30.3,104,115,127,227,227,80,287,7.6,Semierecto,Yellow-Green 154B,Falcado,Green 141D,White 155B,Dato ficticio de demostración
+CRIBA-U03,Olluco,Ullucus tuberosus,2,5,1,2026-11-17,29,79.1,35.0,108,129,144,214,214,40,298,7.4,Semierecto,Yellow-Green 154B,Falcado,Red-Purple 67C,White 155B,Dato ficticio de demostración
+CRIBA-U04,Olluco,Ullucus tuberosus,2,5,2,2026-11-17,35,83.8,25.5,122,120,136,205,205,59,437,11.4,Postrado,Yellow-Green 154B,Cilíndrico,Red-Purple 67C,White 155B,Dato ficticio de demostración
+CRIBA-U05,Olluco,Ullucus tuberosus,2,5,3,2026-11-17,27,75.2,31.8,114,106,116,205,205,47,385,9.0,Semierecto,Red-Purple 63B,Falcado,Red-Purple 67C,White 155B,Dato ficticio de demostración
+CRIBA-U06,Olluco,Ullucus tuberosus,3,1,1,2026-11-17,29,87.0,27.2,132,136,144,231,231,74,417,11.3,Semierecto,Red-Purple 63B,Esférico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U07,Olluco,Ullucus tuberosus,3,1,2,2026-11-17,27,94.4,31.6,105,138,147,214,214,59,284,8.4,Semierecto,Red-Purple 63B,Falcado,Red-Purple 67C,White 155B,Dato ficticio de demostración
+CRIBA-U08,Olluco,Ullucus tuberosus,3,1,3,2026-11-17,29,73.2,26.3,115,107,118,210,210,49,384,8.8,Postrado,Yellow-Green 154B,Cilíndrico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U09,Olluco,Ullucus tuberosus,3,2,1,2026-11-17,33,81.7,25.5,101,116,132,202,202,65,257,6.6,Semierecto,Red-Purple 63B,Esférico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U10,Olluco,Ullucus tuberosus,3,2,2,2026-11-17,38,90.4,42.2,134,125,136,232,232,51,407,11.5,Semierecto,Yellow-Green 154B,Cilíndrico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U11,Olluco,Ullucus tuberosus,3,2,3,2026-11-17,29,72.4,26.4,140,116,134,227,227,54,333,7.5,Postrado,Yellow-Green 154B,Falcado,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U12,Olluco,Ullucus tuberosus,3,3,1,2026-11-17,39,77.2,34.1,117,128,141,200,200,65,384,9.3,Postrado,Yellow-Green 154B,Esférico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U13,Olluco,Ullucus tuberosus,3,3,2,2026-11-17,36,77.1,32.0,121,124,142,205,205,42,493,11.9,Semierecto,Yellow-Green 154B,Esférico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U14,Olluco,Ullucus tuberosus,3,3,3,2026-11-17,29,83.2,32.6,102,125,136,201,201,35,403,10.5,Semierecto,Red-Purple 63B,Cilíndrico,Green 141D,White 155B,Dato ficticio de demostración
+CRIBA-U15,Olluco,Ullucus tuberosus,3,4,1,2026-11-17,29,80.0,40.7,139,109,125,202,202,38,512,12.8,Semierecto,Yellow-Green 154B,Esférico,Yellow 12A,Yellow 4C,Dato ficticio de demostración
+CRIBA-U16,Olluco,Ullucus tuberosus,3,4,2,2026-11-17,29,89.8,26.3,106,124,132,228,228,70,535,15.0,Semierecto,Red-Purple 63B,Cilíndrico,Yellow 12A,White 155B,Dato ficticio de demostración
+CRIBA-U17,Olluco,Ullucus tuberosus,3,4,3,2026-11-17,27,93.0,38.1,132,134,149,205,205,46,587,17.1,Semierecto,Red-Purple 63B,Esférico,Green 141D,Yellow 4C,Dato ficticio de demostración
+CRIBA-U18,Olluco,Ullucus tuberosus,3,5,1,2026-11-17,32,92.7,37.0,129,131,149,224,224,48,289,8.4,Semierecto,Yellow-Green 154B,Esférico,Green 141D,Yellow 4C,Dato ficticio de demostración
+CRIBA-U19,Olluco,Ullucus tuberosus,3,5,2,2026-11-17,35,79.1,25.3,119,139,147,236,236,61,318,7.9,Postrado,Yellow-Green 154B,Falcado,Yellow 12A,White 155B,Dato ficticio de demostración
+CRIBA-U20,Olluco,Ullucus tuberosus,3,5,3,2026-11-17,34,91.8,44.2,118,129,145,229,229,42,488,14.0,Postrado,Yellow-Green 154B,Cilíndrico,Yellow 12A,White 155B,Dato ficticio de demostración
+CRIBA-U21,Olluco,Ullucus tuberosus,4,1,1,2026-11-17,39,74.1,30.2,132,128,139,217,217,34,448,10.4,Semierecto,Yellow-Green 154B,Falcado,Green 141D,White 155B,Dato ficticio de demostración
+CRIBA-U22,Olluco,Ullucus tuberosus,4,1,2,2026-11-17,37,89.5,41.8,135,127,137,230,236,51,403,11.7,Semierecto,Yellow-Green 154B,Cilíndrico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración (simula un posible duplicado de CRIBA-U10)
+CRIBA-U23,Olluco,Ullucus tuberosus,4,1,3,2026-11-17,40,91.1,33.6,125,119,132,209,209,37,463,13.2,Postrado,Yellow-Green 154B,Cilíndrico,Red-Purple 67C,White 155B,Dato ficticio de demostración
+CRIBA-U24,Olluco,Ullucus tuberosus,4,2,1,2026-11-17,28,98.3,34.3,112,100,114,218,218,54,379,11.6,Semierecto,Red-Purple 63B,Cilíndrico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-U25,Olluco,Ullucus tuberosus,4,2,2,2026-11-17,33,74.8,49.3,118,140,154,209,209,62,377,8.8,Postrado,Yellow-Green 154B,Cilíndrico,Red-Purple 67C,Yellow 4C,Dato ficticio de demostración
+CRIBA-P01,Papa nativa,Solanum spp.,4,2,3,2026-11-17,30,93.3,50.2,62,94,103,175,175,9,531,15.5,Decumbente,Red-Purple 64C,Comprimido,Yellow 13B,Purple 79A,Dato ficticio de demostración
+CRIBA-P02,Papa nativa,Solanum spp.,4,3,1,2026-11-17,22,85.6,60.7,67,69,81,150,150,17,491,13.1,Semierecto,White 155D,Comprimido,Yellow 13B,White 155C,Dato ficticio de demostración
+CRIBA-P03,Papa nativa,Solanum spp.,4,3,2,2026-11-17,25,87.6,48.1,62,68,79,150,150,24,579,15.9,Semierecto,Violet 84B,Comprimido,Greyed-Purple 187A,White 155C,Dato ficticio de demostración
+CRIBA-P04,Papa nativa,Solanum spp.,4,3,3,2026-11-17,24,75.9,57.1,56,72,81,145,145,18,339,8.0,Erecto,White 155D,Alargado,Yellow 13B,Yellow 10D,Dato ficticio de demostración
+CRIBA-P05,Papa nativa,Solanum spp.,4,4,1,2026-11-17,29,96.4,58.8,62,78,91,173,173,9,357,10.8,Semierecto,White 155D,Fusiforme,Greyed-Purple 187A,Yellow 10D,Dato ficticio de demostración
+CRIBA-P06,Papa nativa,Solanum spp.,4,4,2,2026-11-17,28,86.1,53.6,70,90,101,153,153,20,297,8.0,Semierecto,Red-Purple 64C,Comprimido,Greyed-Purple 187A,Yellow 10D,Dato ficticio de demostración
+CRIBA-P07,Papa nativa,Solanum spp.,4,4,3,2026-11-17,20,72.9,64.5,72,89,98,170,170,20,550,12.5,Decumbente,Red-Purple 64C,Comprimido,Yellow 13B,Yellow 10D,Dato ficticio de demostración
+CRIBA-P08,Papa nativa,Solanum spp.,4,5,1,2026-11-17,21,76.3,82.3,66,86,101,146,146,10,581,13.9,Decumbente,Purple 77A,Redondo,Yellow 13B,Yellow 10D,Dato ficticio de demostración
+CRIBA-P09,Papa nativa,Solanum spp.,4,5,2,2026-11-17,27,97.8,71.3,70,87,103,159,159,28,315,9.6,Semierecto,Purple 77A,Redondo,Red-Purple 59A,White 155C,Dato ficticio de demostración
+CRIBA-P10,Papa nativa,Solanum spp.,4,5,3,2026-11-17,26,98.4,79.5,56,77,85,156,156,8,364,11.2,Decumbente,White 155D,Comprimido,Greyed-Purple 187A,White 155C,Dato ficticio de demostración
+CRIBA-P11,Papa nativa,Solanum spp.,5,1,1,2026-11-17,28,95.5,67.4,57,80,88,173,173,21,370,11.0,Decumbente,White 155D,Redondo,Red-Purple 59A,Yellow 10D,Dato ficticio de demostración
+CRIBA-P12,Papa nativa,Solanum spp.,5,1,2,2026-11-17,25,96.8,51.4,70,78,92,145,145,19,381,11.5,Erecto,Red-Purple 64C,Redondo,Greyed-Purple 187A,Purple 79A,Dato ficticio de demostración
+CRIBA-P13,Papa nativa,Solanum spp.,5,1,3,2026-11-17,24,82.1,77.0,62,71,87,140,140,10,399,10.2,Erecto,Red-Purple 64C,Oblongo,Greyed-Purple 187A,Yellow 10D,Dato ficticio de demostración
+CRIBA-P14,Papa nativa,Solanum spp.,5,2,1,2026-11-17,21,85.0,87.6,58,89,104,158,158,27,305,8.1,Erecto,Violet 84B,Comprimido,Black 202A,Purple 79A,Dato ficticio de demostración
+CRIBA-P15,Papa nativa,Solanum spp.,5,2,2,2026-11-17,18,98.6,50.6,54,94,111,165,165,12,277,8.5,Semierecto,Purple 77A,Redondo,Yellow 13B,White 155C,Dato ficticio de demostración
+CRIBA-P16,Papa nativa,Solanum spp.,5,2,3,2026-11-17,25,97.1,86.6,60,88,101,147,147,14,290,8.8,Erecto,Red-Purple 64C,Redondo,Greyed-Purple 187A,Purple 79A,Dato ficticio de demostración
+CRIBA-P17,Papa nativa,Solanum spp.,5,3,1,2026-11-17,29,82.6,45.4,61,75,84,168,168,16,336,8.7,Erecto,White 155D,Comprimido,Red-Purple 59A,Purple 79A,Dato ficticio de demostración
+CRIBA-P18,Papa nativa,Solanum spp.,5,3,2,2026-11-17,30,77.8,44.4,61,89,104,159,159,14,471,11.5,Semierecto,Red-Purple 64C,Oblongo,Greyed-Purple 187A,White 155C,Dato ficticio de demostración
+CRIBA-P19,Papa nativa,Solanum spp.,5,3,3,2026-11-17,20,72.0,64.0,71,87,100,172,171,20,558,12.6,Decumbente,Red-Purple 64C,Comprimido,Yellow 13B,Yellow 10D,Dato ficticio de demostración (simula un posible duplicado de CRIBA-P07)
+CRIBA-P20,Papa nativa,Solanum spp.,5,4,1,2026-11-17,22,77.5,58.1,52,93,106,178,178,27,423,10.2,Erecto,White 155D,Alargado,Greyed-Purple 187A,White 155C,Dato ficticio de demostración
+CRIBA-P21,Papa nativa,Solanum spp.,5,4,2,2026-11-17,18,92.2,41.2,69,94,105,180,180,11,283,8.2,Semierecto,Red-Purple 64C,Comprimido,Greyed-Purple 187A,White 155C,Dato ficticio de demostración
+CRIBA-P22,Papa nativa,Solanum spp.,5,4,3,2026-11-17,25,88.4,48.0,61,67,78,147,149,24,584,16.1,Semierecto,Violet 84B,Comprimido,Greyed-Purple 187A,White 155C,Dato ficticio de demostración (simula un posible duplicado de CRIBA-P03)
+CRIBA-P23,Papa nativa,Solanum spp.,5,5,1,2026-11-17,30,93.9,77.6,52,81,92,152,152,21,450,13.2,Erecto,Purple 77A,Comprimido,Greyed-Purple 187A,Yellow 10D,Dato ficticio de demostración
+CRIBA-P24,Papa nativa,Solanum spp.,5,5,2,2026-11-17,24,96.7,50.4,52,73,87,179,179,23,293,8.9,Decumbente,Red-Purple 64C,Oblongo,Yellow 13B,Yellow 10D,Dato ficticio de demostración
+CRIBA-P25,Papa nativa,Solanum spp.,5,5,3,2026-11-17,24,84.9,78.0,71,72,84,174,174,17,590,15.7,Semierecto,White 155D,Alargado,Greyed-Purple 187A,Purple 79A,Dato ficticio de demostración
+CRIBA-O01,Oca,Oxalis tuberosa,6,1,1,2026-11-17,33,77.6,34.6,125,111,128,225,225,26,420,10.2,Semipostrado,Yellow 9A,Cilíndrico,Orange 28C,White 155D,Dato ficticio de demostración
+CRIBA-O02,Oca,Oxalis tuberosa,6,1,2,2026-11-17,32,90.2,30.1,116,129,140,212,212,46,352,9.9,Semipostrado,Yellow 7B,Claviforme,Orange 28C,White 155D,Dato ficticio de demostración
+CRIBA-O03,Oca,Oxalis tuberosa,6,1,3,2026-11-17,28,73.4,32.3,148,137,153,222,222,47,776,17.8,Erecto,Yellow 7B,Ovoide,Orange 28C,White 155D,Dato ficticio de demostración
+CRIBA-O04,Oca,Oxalis tuberosa,6,2,1,2026-11-17,28,89.8,41.1,149,122,132,223,223,21,319,9.0,Erecto,Yellow 7B,Claviforme,Yellow 12A,White 155D,Dato ficticio de demostración
+CRIBA-O05,Oca,Oxalis tuberosa,6,2,2,2026-11-17,35,83.5,32.3,133,111,119,249,249,45,459,12.0,Semipostrado,Yellow 7B,Claviforme,White 155D,White 155D,Dato ficticio de demostración
+CRIBA-O06,Oca,Oxalis tuberosa,6,2,3,2026-11-17,37,90.6,49.6,119,140,154,244,244,42,346,9.8,Semipostrado,Yellow 7B,Cilíndrico,Orange 28C,Yellow 11C,Dato ficticio de demostración
+CRIBA-O07,Oca,Oxalis tuberosa,6,3,1,2026-11-17,26,80.7,30.5,146,122,135,236,236,40,513,12.9,Erecto,Yellow 7B,Ovoide,White 155D,White 155D,Dato ficticio de demostración
+CRIBA-O08,Oca,Oxalis tuberosa,6,3,2,2026-11-17,25,84.2,32.7,120,127,144,217,217,48,720,18.9,Semipostrado,Yellow 7B,Claviforme,Yellow 12A,White 155D,Dato ficticio de demostración
+CRIBA-O09,Oca,Oxalis tuberosa,6,3,3,2026-11-17,26,87.4,57.8,135,105,121,246,246,25,618,16.9,Erecto,Yellow 7B,Cilíndrico,Yellow 12A,White 155D,Dato ficticio de demostración
+CRIBA-O10,Oca,Oxalis tuberosa,6,4,1,2026-11-17,27,75.0,55.1,141,112,120,229,229,49,364,8.5,Semipostrado,Yellow 7B,Claviforme,White 155D,White 155D,Dato ficticio de demostración
+CRIBA-O11,Oca,Oxalis tuberosa,6,4,2,2026-11-17,30,89.9,55.4,124,139,154,235,235,25,614,17.2,Erecto,Yellow 9A,Cilíndrico,Yellow 12A,Yellow 11C,Dato ficticio de demostración
+CRIBA-O12,Oca,Oxalis tuberosa,6,4,3,2026-11-17,36,75.4,46.9,125,112,130,212,212,21,752,17.7,Semipostrado,Yellow 9A,Cilíndrico,White 155D,Yellow 11C,Dato ficticio de demostración
+CRIBA-O13,Oca,Oxalis tuberosa,7,1,1,2026-11-17,38,80.6,41.0,125,127,143,234,234,34,637,16.0,Erecto,Yellow 9A,Claviforme,White 155D,Yellow 11C,Dato ficticio de demostración
+CRIBA-O14,Oca,Oxalis tuberosa,7,1,2,2026-11-17,32,84.5,44.2,149,129,138,221,221,22,714,18.9,Erecto,Yellow 7B,Cilíndrico,Orange 28C,White 155D,Dato ficticio de demostración
+CRIBA-O15,Oca,Oxalis tuberosa,7,1,3,2026-11-17,28,72.7,32.4,148,139,153,220,223,48,767,18.1,Erecto,Yellow 7B,Ovoide,Orange 28C,White 155D,Dato ficticio de demostración (simula un posible duplicado de CRIBA-O03)
+CRIBA-O16,Oca,Oxalis tuberosa,7,2,1,2026-11-17,25,96.0,59.5,149,107,122,222,222,29,367,11.0,Erecto,Yellow 9A,Claviforme,Orange 28C,Yellow 11C,Dato ficticio de demostración
+CRIBA-O17,Oca,Oxalis tuberosa,7,2,2,2026-11-17,30,81.1,37.6,149,117,132,239,239,26,373,9.5,Semipostrado,Yellow 9A,Cilíndrico,Orange 28C,White 155D,Dato ficticio de demostración
+CRIBA-O18,Oca,Oxalis tuberosa,7,2,3,2026-11-17,31,77.1,39.8,120,140,154,227,227,25,647,15.6,Semipostrado,Yellow 9A,Ovoide,Red 46B,Yellow 11C,Dato ficticio de demostración
+CRIBA-O19,Oca,Oxalis tuberosa,7,3,1,2026-11-17,39,87.5,48.9,147,106,120,226,226,43,574,15.7,Semipostrado,Yellow 7B,Cilíndrico,Orange 28C,White 155D,Dato ficticio de demostración
+CRIBA-O20,Oca,Oxalis tuberosa,7,3,2,2026-11-17,36,81.3,48.5,115,128,136,224,224,29,390,9.9,Semipostrado,Yellow 7B,Ovoide,Orange 28C,White 155D,Dato ficticio de demostración
+CRIBA-O21,Oca,Oxalis tuberosa,7,3,3,2026-11-17,26,78.2,42.5,128,139,152,250,250,48,521,12.7,Erecto,Yellow 9A,Cilíndrico,Yellow 12A,White 155D,Dato ficticio de demostración
+CRIBA-O22,Oca,Oxalis tuberosa,7,4,1,2026-11-17,25,73.5,45.7,146,122,138,229,229,27,354,8.1,Semipostrado,Yellow 7B,Ovoide,Yellow 12A,White 155D,Dato ficticio de demostración
+CRIBA-O23,Oca,Oxalis tuberosa,7,4,2,2026-11-17,36,89.5,58.1,140,110,121,218,218,42,307,8.6,Erecto,Yellow 7B,Claviforme,Red 46B,White 155D,Dato ficticio de demostración
+CRIBA-O24,Oca,Oxalis tuberosa,7,4,3,2026-11-17,33,83.3,54.6,126,100,113,213,213,39,630,16.4,Semipostrado,Yellow 7B,Claviforme,Yellow 12A,White 155D,Dato ficticio de demostración
+CRIBA-O25,Oca,Oxalis tuberosa,8,1,1,2026-11-17,26,73.7,34.8,111,125,134,221,221,20,421,9.7,Erecto,Yellow 9A,Cilíndrico,Yellow 12A,Yellow 11C,Dato ficticio de demostración

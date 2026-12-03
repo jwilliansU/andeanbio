@@ -1,0 +1,1086 @@
+// AndeanBio-AI · plataforma web (frontend sin servidor)
+// Lee datos/datos_moray.csv y dibuja inicio, croquis, avance, comparación y catálogo, en español o inglés.
+{
+  const RUTA_REAL = "datos/datos_moray.csv";
+  const RUTA_DEMO = "datos/datos_demo.csv";
+  const SIEMBRA_DEFECTO = "2026-11-17";
+
+  // ---------- Idioma ----------
+  let lang = "es";
+  try { lang = localStorage.getItem("andeanid-lang") || ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en"); } catch (e) { /* sin almacenamiento */ }
+  if (!window.I18N[lang]) lang = "es";
+  const t = (k, vars) => {
+    let s = window.I18N[lang][k] ?? window.I18N.es[k] ?? k;
+    if (vars && typeof s === "string") s = s.replace(/\{(\w+)\}/g, (_, v) => (vars[v] ?? ""));
+    return s;
+  };
+
+  const ESPECIES = [
+    { nombre: "Papa nativa", letra: "P", css: "--c-papa", band: "#a27ce8", cient: "Solanum spp." },
+    { nombre: "Oca", letra: "O", css: "--c-oca", band: "#ef6f9a", cient: "Oxalis tuberosa" },
+    { nombre: "Olluco", letra: "U", css: "--c-olluco", band: "#2fb9cc", cient: "Ullucus tuberosus" },
+    { nombre: "Mashua", letra: "M", css: "--c-mashua", band: "#e88a2e", cient: "Tropaeolum tuberosum" },
+  ];
+  const tEsp = (n) => t("esp." + n);
+
+  // Variables de la matriz de consistencia (u = clave de unidad)
+  const VARS = [
+    { k: "pct_emergencia", u: "%", g: "OE1", n: true },
+    { k: "altura_cm", u: "cm", g: "OE1", n: true },
+    { k: "num_tuberculos_planta", u: "N.°", g: "OE1", n: true },
+    { k: "peso_tuberculos_planta_g", u: "g", g: "OE1", n: true },
+    { k: "rendimiento_tha", u: "t/ha", g: "OE1", n: true },
+    { k: "habito_planta", u: "nominal", g: "OE2" },
+    { k: "color_flor_rhs", u: "RHS", g: "OE2" },
+    { k: "forma_tuberculo", u: "nominal", g: "OE2" },
+    { k: "color_piel_rhs", u: "RHS", g: "OE2" },
+    { k: "color_pulpa_rhs", u: "RHS", g: "OE2" },
+    { k: "dds_emergencia", u: "dds", g: "OE3", n: true },
+    { k: "dds_inicio_tuberizacion", u: "dds", g: "OE3", n: true },
+    { k: "dds_inicio_floracion", u: "dds", g: "OE3", n: true },
+    { k: "dds_plena_floracion", u: "dds", g: "OE3", n: true },
+    { k: "dds_madurez", u: "dds", g: "OE3", n: true },
+    { k: "periodo_vegetativo", u: "dias", g: "OE3", n: true },
+  ];
+  const GENERALES = [
+    { k: "codigo_criba", u: "texto" }, { k: "especie", u: "texto" }, { k: "nombre_cientifico", u: "texto" },
+    { k: "sector", u: "1-8" }, { k: "fila", u: "N.°" }, { k: "columna", u: "1-3" },
+    { k: "fecha_siembra", u: "fecha" }, { k: "observaciones", u: "texto" },
+  ];
+  const GRUPOS = ["OE1", "OE2", "OE3"];
+  const lbl = (v) => t("v." + v.k);
+  const uni = (v) => t("u." + v.u);
+
+  // Rangos referenciales aproximados (dds)
+  const REF = {
+    "Papa nativa": [["Emergencia", 15, 35], ["Floración", 60, 110], ["Madurez", 140, 180]],
+    "Oca": [["Emergencia", 20, 45], ["Floración", 90, 150], ["Madurez", 200, 250]],
+    "Olluco": [["Emergencia", 20, 45], ["Floración", 90, 150], ["Madurez", 190, 240]],
+    "Mashua": [["Emergencia", 20, 40], ["Floración", 80, 140], ["Madurez", 190, 240]],
+  };
+  const EJE_MAX = 260;
+
+  // Croquis de campo: sectores [filas, columnas]; numeración de izquierda a derecha y de arriba abajo
+  const SECTORES = [[5, 3], [5, 3], [5, 3], [5, 3], [5, 3], [4, 3], [4, 3], [1, 1]];
+  const ORDEN_CAMPO = ["M", "U", "P", "O"];
+  const POSICION = (() => {
+    const cods = ORDEN_CAMPO.flatMap((l) => Array.from({ length: 25 }, (_, i) => `CRIBA-${l}${String(i + 1).padStart(2, "0")}`));
+    const m = {}; let k = 0;
+    SECTORES.forEach(([nf, nc], si) => {
+      for (let f = 1; f <= nf; f++) for (let c = 1; c <= nc; c++) m[cods[k++]] = { sector: si + 1, fila: f, columna: c };
+    });
+    return m;
+  })();
+
+  let filas = [];
+  let modo = "real";
+  let avisoClave = null, avisoVars = null;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (v) => {
+    if (v === null || v === undefined) return null;
+    const s = String(v).trim().replace(",", ".");
+    if (s === "") return null;
+    const x = Number(s);
+    return Number.isFinite(x) ? x : null;
+  };
+  const vacio = (v) => v === null || v === undefined || String(v).trim() === "";
+  const fmt = (x, d = 1) => {
+    if (x === null) return "–";
+    const s = Number.isInteger(x) ? String(x) : x.toFixed(d);
+    return lang === "es" ? s.replace(".", ",") : s;
+  };
+  const esp = (nombre) => ESPECIES.find((e) => e.nombre === nombre) || ESPECIES[0];
+
+  // ---------- Traducción del HTML ----------
+  function aplicarIdioma() {
+    document.documentElement.lang = lang;
+    document.title = t("doc.title");
+    document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
+    document.querySelectorAll("[data-i18n-ph]").forEach((el) => el.setAttribute("placeholder", t(el.dataset.i18nPh)));
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+    document.querySelectorAll("[data-esp]").forEach((el) => (el.textContent = tEsp(el.dataset.esp)));
+    const NOMBRES = { es: "Español", en: "English", qu: "Runasimi" };
+    $("sel-lang").innerHTML = Object.keys(window.I18N).map((k) => `<option value="${k}" lang="${k}"${k === lang ? " selected" : ""}>${esc(NOMBRES[k] || k)}</option>`).join("");
+    const sel = $("sel-var").value;
+    llenarSelect();
+    if (sel) $("sel-var").value = sel;
+    tablaColumnas();
+    renderCalendario();
+    aviso();
+    if (filas.length) render();
+    if (typeof renderClima === "function" && $("cl-mini")) renderClima();
+    if (typeof renderAnalisis === "function") { renderAnalisis(); if (modeloEstado !== "sin-revisar") renderModelo(null); }
+  }
+
+  // ---------- CSV ----------
+  function parseCSV(texto) {
+    texto = texto.replace(/^﻿/, "");
+    const primera = texto.split(/\r?\n/)[0] || "";
+    const sep = (primera.match(/;/g) || []).length > (primera.match(/,/g) || []).length ? ";" : ",";
+    const out = [];
+    let fila = [], campo = "", q = false;
+    for (let i = 0; i < texto.length; i++) {
+      const c = texto[i];
+      if (q) {
+        if (c === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else q = false; }
+        else campo += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) { fila.push(campo); campo = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && texto[i + 1] === "\n") i++;
+        fila.push(campo); out.push(fila); fila = []; campo = "";
+      } else campo += c;
+    }
+    if (campo !== "" || fila.length) { fila.push(campo); out.push(fila); }
+    const cab = (out.shift() || []).map((h) => h.trim().toLowerCase());
+    return out
+      .filter((f) => f.some((x) => x.trim() !== ""))
+      .map((f) => {
+        const o = {};
+        cab.forEach((h, i) => (o[h] = (f[i] ?? "").trim()));
+        if (vacio(o.especie)) {
+          const m = /CRIBA-([POUM])/i.exec(o.codigo_criba || "");
+          if (m) o.especie = ESPECIES.find((e) => e.letra === m[1].toUpperCase()).nombre;
+        }
+        VARS.filter((v) => v.n).forEach((v) => (o[v.k] = num(o[v.k])));
+        return o;
+      });
+  }
+
+  function filasVacias() {
+    return Object.keys(POSICION).map((cod) => {
+      const e = ESPECIES.find((x) => x.letra === cod[6]);
+      const o = { codigo_criba: cod, especie: e.nombre, nombre_cientifico: e.cient, fecha_siembra: SIEMBRA_DEFECTO, ...POSICION[cod] };
+      VARS.forEach((v) => (o[v.k] = v.n ? null : ""));
+      return o;
+    });
+  }
+  function ubicacion(f) {
+    const p = POSICION[f.codigo_criba] || {};
+    const sec = num(f.sector) ?? p.sector, fil = num(f.fila) ?? p.fila, col = num(f.columna) ?? p.columna;
+    return sec ? { sector: sec, fila: fil, columna: col } : null;
+  }
+
+  async function cargar(ruta, nuevoModo) {
+    try {
+      const res = await fetch(ruta, { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      filas = parseCSV(await res.text());
+      modo = nuevoModo;
+      avisoClave = null;
+    } catch (e) {
+      filas = filasVacias();
+      modo = "real";
+      avisoClave = "av.error"; avisoVars = { r: ruta };
+    }
+    aviso();
+    render();
+  }
+
+  function aviso() {
+    const a = $("aviso");
+    const clave = avisoClave || (modo === "demo" ? "av.demo" : modo === "archivo" ? "av.archivo" : null);
+    a.textContent = clave ? t(clave, avisoVars) : "";
+    a.hidden = !clave;
+    const b = $("btn-demo");
+    b.setAttribute("aria-pressed", modo === "demo" ? "true" : "false");
+    b.textContent = t(modo === "demo" ? "btn.real" : "btn.demo");
+  }
+
+  // ---------- Cálculos ----------
+  const llenas = (f) => VARS.filter((v) => !vacio(f[v.k])).length;
+  const tieneDatos = (f) => llenas(f) > 0;
+  function stats(lista, k) {
+    const xs = lista.map((f) => f[k]).filter((x) => x !== null && x !== undefined && x !== "");
+    if (!xs.length) return null;
+    const s = xs.reduce((a, b) => a + b, 0);
+    return { n: xs.length, media: s / xs.length, min: Math.min(...xs), max: Math.max(...xs) };
+  }
+  function cuartil1(xs) {
+    const s = [...xs].sort((a, b) => a - b);
+    const p = (s.length - 1) * 0.25, lo = Math.floor(p);
+    return s[lo] + (s[Math.ceil(p)] - s[lo]) * (p - lo);
+  }
+  function precoces() {
+    const set = new Set();
+    ESPECIES.forEach((e) => {
+      const g = filas.filter((f) => f.especie === e.nombre && f.dds_madurez !== null);
+      if (g.length < 4) return;
+      const q = cuartil1(g.map((f) => f.dds_madurez));
+      g.forEach((f) => { if (f.dds_madurez <= q) set.add(f.codigo_criba); });
+    });
+    return set;
+  }
+  function diasSiembra() {
+    const fs = (filas.find((f) => /^\d{4}-\d{2}-\d{2}$/.test(f.fecha_siembra || "")) || {}).fecha_siembra || SIEMBRA_DEFECTO;
+    const [y, m, d] = fs.split("-").map(Number);
+    const hoy = new Date();
+    return Math.floor((Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - Date.UTC(y, m - 1, d)) / 86400000);
+  }
+  function etapa(d) {
+    const i = d < 0 ? 0 : d < 15 ? 1 : d < 45 ? 2 : d < 80 ? 3 : d < 140 ? 4 : d < 190 ? 5 : 6;
+    return t("et." + i);
+  }
+
+  // ---------- Render ----------
+  function render() {
+    const d = diasSiembra();
+    $("st-dds").textContent = d < 0 ? "0" : String(d);
+    $("st-emerg").textContent = `${filas.filter((f) => f.dds_emergencia !== null || f.pct_emergencia !== null).length}/${filas.length}`;
+    const total = filas.length * VARS.length;
+    $("st-avance").textContent = total ? `${Math.round((filas.reduce((a, f) => a + llenas(f), 0) / total) * 100)} %` : "0 %";
+    $("st-etapa").textContent = etapa(d);
+    dibujarMapa();
+    renderTimeline(d);
+    renderPlan();
+    renderProgreso();
+    renderComparacion();
+    renderCatalogo();
+    renderPrep();
+    renderSimilitud();
+    renderPrecocidad();
+    abrirPendiente();
+  }
+
+  function renderPlan() {
+    const fs = (filas.find((f) => /^\d{4}-\d{2}-\d{2}$/.test(f.fecha_siembra || "")) || {}).fecha_siembra || SIEMBRA_DEFECTO;
+    const [y, m, d] = fs.split("-").map(Number);
+    const fmtF = new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const fecha = (dds) => fmtF.format(new Date(Date.UTC(y, m - 1, d + dds)));
+    const hoy = diasSiembra();
+    $("plan-etapas").innerHTML = t("plan.etapas").map(([nom, a, b, frec, vars]) => {
+      const ahora = hoy >= a && hoy <= b;
+      return `<li class="${ahora ? "ahora" : hoy > b ? "hecho" : ""}">
+        <div class="pl-top"><strong>${esc(nom)}</strong>${ahora ? `<span class="tag-ahora">${esc(t("plan.ahora"))}</span>` : ""}</div>
+        <span class="pl-f">${esc(fecha(a))} – ${esc(fecha(b))}</span>
+        <span class="pl-d">${esc(t("plan.dds", { a, b }))} · ${esc(frec)}</span>
+        <span class="pl-v">${vars.map((k) => `<span class="vchip">${esc(t("v." + k))}</span>`).join("")}</span></li>`;
+    }).join("");
+    $("tabla-plan").querySelector("tbody").innerHTML = VARS.map((v) =>
+      `<tr><td>${v.g}</td><td>${esc(lbl(v))}</td><td>${esc(uni(v))}</td><td>${esc(t("w." + v.k))}</td><td>${esc(t("m." + v.k))}</td></tr>`).join("");
+  }
+
+  function renderCalendario() {
+    const hoy = new Date().toISOString().slice(0, 10);
+    $("calendario").innerHTML = t("ini.cal").map(([fecha, tit, desc, ini, fin]) => {
+      const estado = hoy > fin ? "hecho" : hoy >= ini ? "ahora" : "";
+      return `<li class="${estado}"><span class="cal-f">${esc(fecha)}</span><strong>${esc(tit)}</strong>${estado === "ahora" ? ` <span class="tag-ahora">${esc(t("ini.cal.ahora"))}</span>` : ""}<span class="cal-d">${esc(desc)}</span></li>`;
+    }).join("");
+  }
+
+  function renderTimeline(d) {
+    const pos = (x) => `${Math.max(0, Math.min(100, (x / EJE_MAX) * 100))}%`;
+    const medidas = { Emergencia: "dds_emergencia", "Floración": "dds_inicio_floracion", Madurez: "dds_madurez" };
+    const html = ESPECIES.map((e) => {
+      const g = filas.filter((f) => f.especie === e.nombre);
+      const segs = REF[e.nombre].map(([n, a, b]) =>
+        `<div class="tl-seg" style="left:${pos(a)};width:calc(${pos(b)} - ${pos(a)});background:var(${e.css})" data-tip="${esc(t("tl.seg", { n: t("ref." + n), a, b }))}">${esc(t("ref." + n))}</div>`).join("");
+      const marcas = Object.entries(medidas).map(([n, k]) => {
+        const s = stats(g, k);
+        return s ? `<div class="tl-mark" style="left:${pos(s.media)}" data-tip="${esc(t("tl.mark", { e: tEsp(e.nombre), n: t("ref." + n).toLowerCase(), m: fmt(s.media), k: s.n }))}"></div>` : "";
+      }).join("");
+      return `<div class="tl-row"><div class="tl-name"><span class="sw" style="background:var(${e.css})"></span>${esc(tEsp(e.nombre))}</div><div class="tl-track">${segs}${marcas}</div></div>`;
+    }).join("");
+    const ticks = [0, 50, 100, 150, 200, 250].map((x) => `<span style="left:${pos(x)}">${x}</span>`).join("");
+    const movil = window.matchMedia("(max-width:600px)").matches;
+    const hoy = d >= 0 && d <= EJE_MAX ? `<div class="tl-hoy" style="left:${movil ? `calc(100% * ${d / EJE_MAX})` : `calc(122px + (100% - 122px) * ${d / EJE_MAX})`}"><b>${esc(t("tl.hoy", { d }))}</b></div>` : "";
+    $("timeline").innerHTML = html + `<div class="tl-axis">${ticks}</div>` + hoy;
+  }
+
+  function renderProgreso() {
+    $("progreso").innerHTML = GRUPOS.map((g) => {
+      const filasG = VARS.filter((v) => v.g === g).map((v) => {
+        const n = filas.filter((f) => !vacio(f[v.k])).length;
+        const p = filas.length ? (n / filas.length) * 100 : 0;
+        return `<div class="pg-row"><span>${esc(lbl(v))}</span><span class="pg-n">${n}/${filas.length}</span><div class="pg-bar"><i style="width:${p}%"></i></div></div>`;
+      }).join("");
+      return `<div class="pg-grupo">${esc(t("g." + g))}</div>${filasG}`;
+    }).join("");
+  }
+
+  function renderPrep() {
+    $("prep").innerHTML = GRUPOS.map((g) => {
+      const vs = VARS.filter((v) => v.g === g);
+      const tot = filas.length * vs.length;
+      const n = filas.reduce((a, f) => a + vs.filter((v) => !vacio(f[v.k])).length, 0);
+      const p = tot ? Math.round((n / tot) * 100) : 0;
+      return `<div class="pg-row"><span>${esc(t("g." + g))}</span><span class="pg-n">${p} %</span><div class="pg-bar"><i style="width:${p}%"></i></div></div>`;
+    }).join("");
+  }
+
+  function llenarSelect() {
+    $("sel-var").innerHTML = VARS.filter((v) => v.n).map((v) => `<option value="${v.k}">${esc(lbl(v))} (${esc(uni(v))})</option>`).join("");
+  }
+
+  function renderComparacion() {
+    const v = VARS.find((x) => x.k === $("sel-var").value) || VARS[0];
+    const st = ESPECIES.map((e) => ({ e, s: stats(filas.filter((f) => f.especie === e.nombre), v.k) }));
+    if (!st.some((x) => x.s)) {
+      $("comparacion").innerHTML = `<div class="vacio">${t("cmp.vacio", { v: esc(lbl(v).toLowerCase()) })}</div>`;
+      return;
+    }
+    const max = Math.max(...st.filter((x) => x.s).map((x) => x.s.max)) || 1;
+    const w = (x) => `${(x / max) * 100}%`;
+    $("comparacion").innerHTML = st.map(({ e, s }) => {
+      const nom = `<div class="tl-name"><span class="sw" style="background:var(${e.css})"></span>${esc(tEsp(e.nombre))}</div>`;
+      if (!s) return `<div class="cmp-row">${nom}<div class="pend">${esc(t("cmp.sin"))}</div><div></div></div>`;
+      return `<div class="cmp-row" data-tip="${esc(t("cmp.tip", { e: tEsp(e.nombre), m: fmt(s.media), u: uni(v), a: fmt(s.min), b: fmt(s.max), n: s.n }))}">${nom}
+        <div class="cmp-bar"><i style="width:${w(s.media)};background:var(${e.css})"></i><span class="cmp-rng" style="left:${w(s.min)};width:calc(${w(s.max)} - ${w(s.min)})"></span></div>
+        <div class="cmp-val"><b>${fmt(s.media)}</b> ${esc(uni(v))}<small>${esc(t("cmp.rango", { a: fmt(s.min), b: fmt(s.max), n: s.n }))}</small></div></div>`;
+    }).join("") + `<p class="sub">${esc(t("cmp.nota"))}</p>`;
+  }
+
+  function renderCatalogo() {
+    const q = $("q").value.trim().toLowerCase();
+    const fe = $("f-especie").value, fs = $("f-estado").value, orden = $("f-orden").value;
+    const prec = precoces();
+    let lista = filas.filter((f) =>
+      (!q || (f.codigo_criba || "").toLowerCase().includes(q)) &&
+      (!fe || f.especie === fe) &&
+      (!fs || (fs === "con" && tieneDatos(f)) || (fs === "sin" && !tieneDatos(f)) || (fs === "precoz" && prec.has(f.codigo_criba))));
+    if (orden !== "codigo") {
+      const asc = orden === "dds_madurez";
+      lista = [...lista].sort((a, b) => {
+        const x = a[orden], y = b[orden];
+        if (x === null && y === null) return 0;
+        if (x === null) return 1;
+        if (y === null) return -1;
+        return asc ? x - y : y - x;
+      });
+    }
+    $("conteo").textContent = t("c.conteo", { a: lista.length, b: filas.length });
+    const val = (x, u) => (x === null ? `<span class="pend">${esc(t("c.pend"))}</span>` : `${fmt(x)} ${esc(t("u." + u))}`);
+    $("grid").innerHTML = lista.length ? lista.map((f) => {
+      const e = esp(f.especie);
+      const pc = Math.round((llenas(f) / VARS.length) * 100);
+      return `<button type="button" class="card" style="--sp:var(${e.css})" data-codigo="${esc(f.codigo_criba)}">
+        <span class="chip"><span class="sw" style="background:var(${e.css})"></span>${esc(tEsp(f.especie))}</span>
+        <h3>${esc(f.codigo_criba)}</h3>
+        <p class="sci">${esc(f.nombre_cientifico || e.cient)}</p>
+        <dl class="kv">
+          <dt>${esc(t("c.emerg"))}</dt><dd>${val(f.dds_emergencia, "dds")}</dd>
+          <dt>${esc(t("c.pct"))}</dt><dd>${val(f.pct_emergencia, "%")}</dd>
+          <dt>${esc(t("c.mad"))}</dt><dd>${val(f.dds_madurez, "dds")}</dd>
+          <dt>${esc(t("c.rend"))}</dt><dd>${val(f.rendimiento_tha, "t/ha")}</dd>
+        </dl>
+        <div class="c-bar"><i style="width:${pc}%"></i></div>
+        <div class="estado"><span>${esc(t("c.vars", { n: llenas(f), t: VARS.length }))}</span>${prec.has(f.codigo_criba) ? `<span class="tag">${esc(t("c.precoz"))}</span>` : ""}</div>
+      </button>`;
+    }).join("") : `<div class="vacio">${esc(t("c.nada"))}</div>`;
+  }
+
+  function abrirFicha(codigo) {
+    const f = filas.find((x) => x.codigo_criba === codigo);
+    if (!f) return;
+    seleccion = codigo; dibujarMapa();
+    const e = esp(f.especie);
+    const grupo = filas.filter((x) => x.especie === f.especie);
+    const pend = `<span class="pend">${esc(t("c.pend"))}</span>`;
+    $("ficha-especie").innerHTML = `<span class="chip"><span class="sw" style="background:var(${e.css})"></span>${esc(tEsp(f.especie))} · <i>${esc(f.nombre_cientifico || e.cient)}</i></span>`;
+    $("ficha-titulo").textContent = f.codigo_criba;
+    const u = ubicacion(f);
+    const gen = `<div class="f-grupo"><h3>${esc(t("fi.gen"))}</h3><table class="f-tabla"><tbody>
+      <tr><td>${esc(t("fi.ubic"))}</td><td>${u ? esc(t("fi.ubicv", { s: u.sector, f: u.fila, c: u.columna })) : `<span class="pend">${esc(t("fi.sinubic"))}</span>`}</td></tr>
+      <tr><td>${esc(t("v.fecha_siembra"))}</td><td>${esc(f.fecha_siembra || SIEMBRA_DEFECTO)}</td></tr>
+      ${vacio(f.observaciones) ? "" : `<tr><td>${esc(t("v.observaciones"))}</td><td>${esc(f.observaciones)}</td></tr>`}
+    </tbody></table></div>`;
+    const grupos = GRUPOS.map((g) => {
+      const rows = VARS.filter((v) => v.g === g).map((v) => {
+        const x = f[v.k];
+        const valor = vacio(x) ? pend : v.n ? `${fmt(x)} ${esc(uni(v))}` : esc(x);
+        const s = v.n ? stats(grupo, v.k) : null;
+        return `<tr><td>${esc(lbl(v))}</td><td>${valor}</td><td>${s ? `${fmt(s.media)} ${esc(uni(v))}` : "–"}</td></tr>`;
+      }).join("");
+      return `<div class="f-grupo"><h3>${esc(t("g." + g))}</h3><table class="f-tabla"><thead><tr><th>${esc(t("th.var"))}</th><th>${esc(t("fi.valor"))}</th><th>${esc(t("fi.prom", { e: tEsp(f.especie).toLowerCase() }))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }).join("");
+    $("ficha-body").innerHTML = gen + grupos;
+    const dlg = $("ficha");
+    if (!dlg.open) { if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", ""); }
+  }
+
+  function tablaColumnas() {
+    $("tabla-cols").querySelector("tbody").innerHTML =
+      GENERALES.map((v) => `<tr><td><code>${v.k}</code></td><td>${esc(lbl(v))}</td><td>${esc(uni(v))}</td><td>${esc(t("th.gen"))}</td></tr>`).join("") +
+      VARS.map((v) => `<tr><td><code>${v.k}</code></td><td>${esc(lbl(v))}</td><td>${esc(uni(v))}</td><td>${v.g}</td></tr>`).join("");
+  }
+
+  // ---------- Croquis de campo (8 × 32,8 m) ----------
+  const svg = $("moray");
+  let seleccion = null;
+  function dibujarMapa() {
+    const W = svg.clientWidth, H = svg.clientHeight;
+    if (!W || !H) return;
+    const ANCHO = 8, LARGO = 32.8, izq = 34;
+    const k = Math.min((W - izq - 6) / ANCHO, (H - 8) / LARGO);
+    const x0 = izq + (W - izq - ANCHO * k) / 2, y0 = (H - LARGO * k) / 2;
+    const offs = []; let acc = 0;
+    SECTORES.forEach(([nf]) => { offs.push(acc); acc += nf + 1; });
+    let s = `<rect x="${(x0 - 0.3 * k).toFixed(1)}" y="${(y0 - 0.3 * k).toFixed(1)}" width="${((ANCHO + 0.6) * k).toFixed(1)}" height="${((LARGO + 0.6) * k).toFixed(1)}" rx="4" fill="#1f3d2a"/>`;
+    SECTORES.forEach(([nf], i) => {
+      const yc = y0 + (offs[i] + nf / 2) * 0.8 * k;
+      s += `<text x="${(x0 - 0.5 * k).toFixed(1)}" y="${(yc + 4).toFixed(1)}" text-anchor="end" fill="#b9cdbd" font-size="12" font-family="Source Sans 3, sans-serif">S${i + 1}</text>`;
+    });
+    const hcel = 0.8 * k - 2, fs = Math.max(8, Math.min(12, hcel * 0.72));
+    filas.forEach((f) => {
+      const u = ubicacion(f);
+      if (!u) return;
+      const e = esp(f.especie);
+      const x = x0 + (u.columna - 1) * 3 * k, y = y0 + (offs[u.sector - 1] + u.fila - 1) * 0.8 * k + 1;
+      const lleno = tieneDatos(f), sel = seleccion === f.codigo_criba;
+      const tip = t("map.tip", { c: f.codigo_criba, e: tEsp(e.nombre), s: u.sector, f: u.fila, k: u.columna, x: lleno ? t("c.vars", { n: llenas(f), t: VARS.length }) : t("map.pend") });
+      s += `<g class="cel" data-codigo="${esc(f.codigo_criba)}" data-tip="${esc(tip)}">`;
+      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(2 * k).toFixed(1)}" height="${hcel.toFixed(1)}" rx="2" fill="${lleno ? e.band : "#163021"}" stroke="${sel ? "#f3c969" : e.band}" stroke-width="${sel ? 3 : 1.5}"/>`;
+      if (2 * k > 26) s += `<text x="${(x + k).toFixed(1)}" y="${(y + hcel / 2 + fs * 0.36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="600" font-family="Source Sans 3, sans-serif" fill="${lleno ? "#10170f" : "#e3eee5"}">${esc(f.codigo_criba.slice(6))}</text>`;
+      s += `</g>`;
+    });
+    svg.innerHTML = s;
+  }
+  const roMapa = new ResizeObserver(dibujarMapa);
+  roMapa.observe(svg);
+
+  // ---------- Vistas (menú) y enlaces de los QR ----------
+  const VISTAS = ["inicio", "explorar", "diversidad", "foto"];
+  let pendiente = null;
+  function abrirPendiente() {
+    if (!pendiente || !filas.length) return;
+    const c = pendiente; pendiente = null;
+    abrirFicha(c);
+  }
+  function mostrarVista() {
+    const h = decodeURIComponent(location.hash.replace("#", ""));
+    let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : "explorar";
+    if (/^CRIBA-[MUPO]\d{2}$/i.test(h)) { v = "explorar"; pendiente = h.toUpperCase(); }
+    VISTAS.forEach((x) => ($("v-" + x).hidden = x !== v));
+    document.querySelectorAll(".tabs a").forEach((a) => {
+      if (a.dataset.vista === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    if (VISTAS.includes(h) || h === "") window.scrollTo(0, 0);
+    if (h === "clima-ver") requestAnimationFrame(() => $("clima").scrollIntoView());
+    if (v === "foto") revisarModelo();
+    abrirPendiente();
+  }
+  window.addEventListener("hashchange", mostrarVista);
+
+  // ---------- Módulo 2: diversidad real (Gower + UPGMA) y precocidad ----------
+  const GRUPO_COL = ["#1e6b3a", "#d9730d", "#2c6fbb", "#b5338a", "#8a6d1f", "#0a8a8a", "#6b3fa0", "#c0392b"];
+  function gower(lista) {
+    const num = VARS.filter((v) => v.n), cat = VARS.filter((v) => !v.n);
+    const rng = {};
+    num.forEach((v) => {
+      const xs = lista.map((f) => f[v.k]).filter((x) => x !== null && x !== undefined);
+      rng[v.k] = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
+    });
+    const n = lista.length, D = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      let s = 0, c = 0;
+      num.forEach((v) => {
+        const x = lista[i][v.k], y = lista[j][v.k];
+        if (x === null || y === null || x === undefined || y === undefined) return;
+        s += rng[v.k] ? Math.abs(x - y) / rng[v.k] : 0; c++;
+      });
+      cat.forEach((v) => {
+        const x = lista[i][v.k], y = lista[j][v.k];
+        if (vacio(x) || vacio(y)) return;
+        s += String(x).trim().toLowerCase() === String(y).trim().toLowerCase() ? 0 : 1; c++;
+      });
+      D[i][j] = D[j][i] = c ? s / c : 1;
+    }
+    return D;
+  }
+  function upgma(D) {
+    const n = D.length;
+    let act = Array.from({ length: n }, (_, i) => ({ id: i, hoja: i, h: 0, size: 1 }));
+    const d = new Map();
+    const key = (a, b) => (a < b ? a + "," + b : b + "," + a);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) d.set(key(i, j), D[i][j]);
+    let next = n;
+    const nodos = {};
+    act.forEach((c) => (nodos[c.id] = c));
+    while (act.length > 1) {
+      let best = Infinity, bi = 0, bj = 1;
+      for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+        const v = d.get(key(act[i].id, act[j].id));
+        if (v < best) { best = v; bi = i; bj = j; }
+      }
+      const A = act[bi], B = act[bj];
+      const C = { id: next++, izq: A, der: B, h: best, size: A.size + B.size };
+      nodos[C.id] = C;
+      act.forEach((X) => {
+        if (X === A || X === B) return;
+        const v = (d.get(key(A.id, X.id)) * A.size + d.get(key(B.id, X.id)) * B.size) / C.size;
+        d.set(key(C.id, X.id), v);
+      });
+      act = act.filter((X) => X !== A && X !== B);
+      act.push(C);
+    }
+    return act[0];
+  }
+  function hojas(nodo, out = []) {
+    if (nodo.hoja !== undefined) out.push(nodo.hoja); else { hojas(nodo.izq, out); hojas(nodo.der, out); }
+    return out;
+  }
+  function cortar(nodo, h, out = []) {
+    if (nodo.hoja !== undefined || nodo.h <= h) out.push(hojas(nodo)); else { cortar(nodo.izq, h, out); cortar(nodo.der, h, out); }
+    return out;
+  }
+  let simCache = null;
+  function renderSimilitud() {
+    const esp = $("sim-esp").value, h = Number($("sim-umbral").value);
+    $("sim-umbral-v").textContent = fmt(h, 2);
+    $("sim-aviso").hidden = modo !== "demo";
+    $("sim-aviso").textContent = t("sim.aviso.demo");
+    const lista = filas.filter((f) => f.especie === esp && llenas(f) >= VARS.length / 2);
+    const svgD = $("dendro");
+    if (lista.length < 3) {
+      $("sim-res").innerHTML = ""; $("dendro-fig").hidden = true; $("sim-pares").innerHTML = "";
+      $("sim-vacio").innerHTML = `<div class="vacio">${esc(t("sim.vacio", { e: tEsp(esp).toLowerCase() }))}<br><br><button type="button" class="btn btn-sec" data-demo-sim>${esc(t("sim.demo"))}</button></div>`;
+      simCache = null;
+      return;
+    }
+    $("sim-vacio").innerHTML = ""; $("dendro-fig").hidden = false;
+    const D = gower(lista), raiz = upgma(D);
+    const grupos = cortar(raiz, h).sort((x, y) => y.length - x.length);
+    const grupoDe = {}; let gi = 0;
+    grupos.forEach((g) => { const col = g.length > 1 && gi < GRUPO_COL.length ? GRUPO_COL[gi++] : null; g.forEach((i) => (grupoDe[i] = { n: grupos.indexOf(g) + 1, col })); });
+    const pares = [];
+    for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) if (D[i][j] <= h) pares.push([i, j, D[i][j]]);
+    pares.sort((x, y) => x[2] - y[2]);
+    $("sim-res").innerHTML = `<p><strong>${esc(t("sim.res", { n: lista.length, g: grupos.length, u: fmt(h, 2), p: pares.length }))}</strong></p>`;
+    $("sim-pares").innerHTML = pares.length ? pares.slice(0, 20).map(([i, j, dd]) =>
+      `<div class="par"><button type="button" class="lnk" data-codigo="${esc(lista[i].codigo_criba)}">${esc(lista[i].codigo_criba)}</button><span class="par-eq">≈</span><button type="button" class="lnk" data-codigo="${esc(lista[j].codigo_criba)}">${esc(lista[j].codigo_criba)}</button><span class="par-d">${esc(t("sim.par", { d: fmt(dd, 3) }))}</span></div>`).join("")
+      : `<div class="al al-ok">${esc(t("sim.sinpares"))}</div>`;
+    simCache = { lista, raiz, grupoDe, h };
+    dibujarDendro();
+  }
+  function dibujarDendro() {
+    const svgD = $("dendro");
+    if (!simCache) return;
+    const { lista, raiz, grupoDe, h } = simCache;
+    const W = svgD.clientWidth;
+    const orden = hojas(raiz), fila = 22, arr = 10, abj = 34, izq = 92, der = 16;
+    const H = arr + orden.length * fila + abj;
+    $("dendro-fig").style.height = H + "px";
+    const maxH = Math.max(raiz.h, h) * 1.05 || 1;
+    const x = (v) => izq + (v / maxH) * (W - izq - der);
+    const yHoja = {}; orden.forEach((i, k) => (yHoja[i] = arr + k * fila + fila / 2));
+    let s = "";
+    for (let v = 0; v <= maxH + 1e-9; v += maxH > 0.5 ? 0.1 : 0.05) s += `<line x1="${x(v).toFixed(1)}" x2="${x(v).toFixed(1)}" y1="${arr}" y2="${H - abj}" stroke="var(--line)"/><text x="${x(v).toFixed(1)}" y="${H - abj + 16}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(Math.round(v * 100) / 100, 2)}</text>`;
+    s += `<text x="${(izq + W - der) / 2}" y="${H - 4}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(t("sim.eje"))}</text>`;
+    const pos = (nodo) => {
+      if (nodo.hoja !== undefined) return { y: yHoja[nodo.hoja], col: grupoDe[nodo.hoja].col };
+      const a = pos(nodo.izq), b = pos(nodo.der);
+      const col = a.col && a.col === b.col && nodo.h <= h ? a.col : null;
+      const st = col || "var(--mute)";
+      s += `<path d="M${x(nodo.izq.h).toFixed(1)} ${a.y.toFixed(1)}H${x(nodo.h).toFixed(1)}V${b.y.toFixed(1)}H${x(nodo.der.h).toFixed(1)}" fill="none" stroke="${st}" stroke-width="${col ? 2.5 : 1.5}"/>`;
+      return { y: (a.y + b.y) / 2, col };
+    };
+    pos(raiz);
+    s += `<line x1="${x(h).toFixed(1)}" x2="${x(h).toFixed(1)}" y1="${arr - 4}" y2="${H - abj}" stroke="#f3a712" stroke-width="2" stroke-dasharray="5 4"/>`;
+    orden.forEach((i) => {
+      const f = lista[i], g = grupoDe[i];
+      s += `<g class="hoja" data-codigo="${esc(f.codigo_criba)}" data-tip="${esc(t("sim.tip", { c: f.codigo_criba, g: g.n }))}"><rect x="0" y="${(yHoja[i] - fila / 2).toFixed(1)}" width="${izq - 4}" height="${fila}" fill="transparent"/><circle cx="${izq - 10}" cy="${yHoja[i].toFixed(1)}" r="4.5" fill="${g.col || "var(--bg)"}" stroke="${g.col || "var(--mute)"}" stroke-width="1.5"/><text x="${izq - 20}" y="${(yHoja[i] + 4).toFixed(1)}" text-anchor="end" font-size="12.5" font-weight="${g.col ? 700 : 400}" fill="var(--ink)">${esc(f.codigo_criba.slice(6))}</text></g>`;
+    });
+    svgD.innerHTML = s;
+  }
+  function renderPrecocidad() {
+    const bloques = ESPECIES.map((e) => {
+      const g = filas.filter((f) => f.especie === e.nombre && f.dds_madurez !== null).sort((x, y) => x.dds_madurez - y.dds_madurez);
+      const head = `<h3><span class="sw" style="background:var(${e.css})"></span>${esc(tEsp(e.nombre))}</h3>`;
+      if (!g.length) return `<div class="prec-b">${head}<p class="pend">${esc(t("prec.vacio"))}</p></div>`;
+      const q = g.length >= 4 ? cuartil1(g.map((f) => f.dds_madurez)) : -Infinity;
+      return `<div class="prec-b">${head}<ol>${g.slice(0, 6).map((f) => `<li class="${f.dds_madurez <= q ? "q1" : ""}"><button type="button" class="lnk" data-codigo="${esc(f.codigo_criba)}">${esc(f.codigo_criba)}</button><span>${esc(t("prec.mad", { d: fmt(f.dds_madurez, 0) }))}</span><span class="pend">${f.rendimiento_tha !== null ? esc(t("prec.rend", { r: fmt(f.rendimiento_tha) })) : ""}</span></li>`).join("")}</ol></div>`;
+    }).join("");
+    $("prec").innerHTML = bloques;
+  }
+  const roDendro = new ResizeObserver(() => dibujarDendro());
+  roDendro.observe($("dendro"));
+
+  // ---------- Módulo 1: analizador de fotos (en el navegador) ----------
+  const cv = $("an-canvas"), cx2 = cv.getContext("2d", { willReadFrequently: true });
+  let anImg = null, anDatos = null, anEtiq = null, anSel = null, anEscala = null, anModo = null, anPuntos = [], anRes = null;
+  let modelo = null, modeloEstado = "sin-revisar", etiquetas = null;
+
+  function otsu(hist, total) {
+    let sum = 0; for (let i = 0; i < hist.length; i++) sum += i * hist[i];
+    let sumB = 0, wB = 0, max = 0, thr = 0;
+    for (let i = 0; i < hist.length; i++) {
+      wB += hist[i]; if (!wB) continue;
+      const wF = total - wB; if (!wF) break;
+      sumB += i * hist[i];
+      const mB = sumB / wB, mF = (sum - sumB) / wF, v = wB * wF * (mB - mF) ** 2;
+      if (v > max) { max = v; thr = i; }
+    }
+    return thr;
+  }
+  function segmentar() {
+    const W = cv.width, H = cv.height, px = anDatos.data, n = W * H;
+    // fondo: mediana del borde
+    const borde = [[], [], []], m = Math.max(2, Math.round(Math.min(W, H) * 0.03));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (x >= m && x < W - m && y >= m && y < H - m) continue;
+      if ((x + y) % 3) continue;
+      const i = (y * W + x) * 4; borde[0].push(px[i]); borde[1].push(px[i + 1]); borde[2].push(px[i + 2]);
+    }
+    const med = borde.map((c) => c.sort((p, q) => p - q)[c.length >> 1]);
+    const dist = new Uint16Array(n), hist = new Array(442).fill(0);
+    for (let k = 0; k < n; k++) {
+      const i = k * 4, d = Math.round(Math.sqrt((px[i] - med[0]) ** 2 + (px[i + 1] - med[1]) ** 2 + (px[i + 2] - med[2]) ** 2));
+      dist[k] = d; hist[d]++;
+    }
+    const thr = Math.max(28, otsu(hist, n));
+    const mask = new Uint8Array(n); for (let k = 0; k < n; k++) mask[k] = dist[k] > thr ? 1 : 0;
+    // componentes conectados
+    const etq = new Int32Array(n), tam = [0]; let nE = 0;
+    const cola = new Int32Array(n);
+    for (let k = 0; k < n; k++) {
+      if (!mask[k] || etq[k]) continue;
+      nE++; let ini = 0, fin = 0; cola[fin++] = k; etq[k] = nE; let c = 0;
+      while (ini < fin) {
+        const p = cola[ini++]; c++;
+        const x = p % W, y = (p / W) | 0;
+        if (x > 0 && mask[p - 1] && !etq[p - 1]) { etq[p - 1] = nE; cola[fin++] = p - 1; }
+        if (x < W - 1 && mask[p + 1] && !etq[p + 1]) { etq[p + 1] = nE; cola[fin++] = p + 1; }
+        if (y > 0 && mask[p - W] && !etq[p - W]) { etq[p - W] = nE; cola[fin++] = p - W; }
+        if (y < H - 1 && mask[p + W] && !etq[p + W]) { etq[p + W] = nE; cola[fin++] = p + W; }
+      }
+      tam.push(c);
+    }
+    anEtiq = { etq, tam };
+    let mejor = 0; for (let e = 1; e < tam.length; e++) if (!mejor || tam[e] > tam[mejor]) mejor = e;
+    return mejor;
+  }
+  function medir(e) {
+    const W = cv.width, H = cv.height, n = W * H, { etq, tam } = anEtiq;
+    if (!e || tam[e] < n * 0.002) return null;
+    // rellenar huecos: lo que no se alcanza desde el borde sin cruzar el objeto
+    const fuera = new Uint8Array(n), cola = new Int32Array(n); let ini = 0, fin = 0;
+    const push = (p) => { if (!fuera[p] && etq[p] !== e) { fuera[p] = 1; cola[fin++] = p; } };
+    for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+    for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+    while (ini < fin) {
+      const p = cola[ini++], x = p % W, y = (p / W) | 0;
+      if (x > 0) push(p - 1); if (x < W - 1) push(p + 1); if (y > 0) push(p - W); if (y < H - 1) push(p + W);
+    }
+    let sx = 0, sy = 0, c = 0;
+    for (let p = 0; p < n; p++) if (!fuera[p]) { sx += p % W; sy += (p / W) | 0; c++; }
+    const mx = sx / c, my = sy / c; let cxx = 0, cyy = 0, cxy = 0;
+    for (let p = 0; p < n; p++) if (!fuera[p]) { const dx = p % W - mx, dy = ((p / W) | 0) - my; cxx += dx * dx; cyy += dy * dy; cxy += dx * dy; }
+    const ang = 0.5 * Math.atan2(2 * cxy, cxx - cyy), ux = Math.cos(ang), uy = Math.sin(ang);
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity, x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let p = 0; p < n; p++) if (!fuera[p]) {
+      const x = p % W, y = (p / W) | 0, dx = x - mx, dy = y - my, pa = dx * ux + dy * uy, pb = -dx * uy + dy * ux;
+      if (pa < a0) a0 = pa; if (pa > a1) a1 = pa; if (pb < b0) b0 = pb; if (pb > b1) b1 = pb;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    // colores: k-medias (k = 2) sobre una muestra del objeto
+    const px = anDatos.data, mues = [];
+    const paso = Math.max(1, Math.floor(tam[e] / 6000));
+    let cnt = 0;
+    for (let p = 0; p < n; p++) if (etq[p] === e && (cnt++ % paso === 0)) mues.push([px[p * 4], px[p * 4 + 1], px[p * 4 + 2]]);
+    mues.sort((p, q) => (p[0] + p[1] + p[2]) - (q[0] + q[1] + q[2]));
+    let cen = [mues[Math.floor(mues.length * 0.3)].slice(), mues[Math.floor(mues.length * 0.7)].slice()], asig = new Uint8Array(mues.length);
+    for (let it = 0; it < 12; it++) {
+      const acc = [[0, 0, 0, 0], [0, 0, 0, 0]];
+      mues.forEach((m2, i) => {
+        const d0 = (m2[0] - cen[0][0]) ** 2 + (m2[1] - cen[0][1]) ** 2 + (m2[2] - cen[0][2]) ** 2;
+        const d1 = (m2[0] - cen[1][0]) ** 2 + (m2[1] - cen[1][1]) ** 2 + (m2[2] - cen[1][2]) ** 2;
+        const k = d1 < d0 ? 1 : 0; asig[i] = k; acc[k][0] += m2[0]; acc[k][1] += m2[1]; acc[k][2] += m2[2]; acc[k][3]++;
+      });
+      cen = acc.map((s2, k) => (s2[3] ? [s2[0] / s2[3], s2[1] / s2[3], s2[2] / s2[3]] : cen[k]));
+    }
+    const nk = [0, 0]; asig.forEach((k) => nk[k]++);
+    const colores = [0, 1].map((k) => ({ rgb: cen[k].map(Math.round), pct: nk[k] / mues.length })).sort((p, q) => q.pct - p.pct);
+    return { e, mx, my, ux, uy, a0, a1, b0, b1, largo: a1 - a0 + 1, ancho: b1 - b0 + 1, area: c, caja: [x0, y0, x1, y1], colores };
+  }
+  const hex = (rgb) => "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
+  function nombreColor([r, g, b]) {
+    const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, l = (max + min) / 2, d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (d) { const R = r / 255, G = g / 255, B = b / 255; h = max === R ? 60 * (((G - B) / d) % 6) : max === G ? 60 * ((B - R) / d + 2) : 60 * ((R - G) / d + 4); if (h < 0) h += 360; }
+    if (l < 0.16) return "negro";
+    if (s < 0.15) return l > 0.72 ? "blanco" : "gris";
+    if (l > 0.78 && (h < 70 || h > 330)) return "blanco";
+    if (h >= 345 || h < 12) return l > 0.62 ? "rosado" : "rojo";
+    if (h >= 250) return h >= 300 && l > 0.55 ? "rosado" : "morado";
+    if (h < 40) return l < 0.38 || s < 0.35 ? "marron" : "naranja";
+    if (h < 70) return l < 0.35 ? "marron" : "amarillo";
+    if (h < 170) return "verde";
+    return "morado";
+  }
+  function dibujarAnalisis() {
+    if (!anImg) return;
+    cx2.putImageData(anDatos, 0, 0);
+    if (anRes) {
+      const W = cv.width, H = cv.height, { etq } = anEtiq, img = cx2.getImageData(0, 0, W, H), d = img.data;
+      for (let p = 0; p < W * H; p++) {
+        if (etq[p] !== anRes.e) continue;
+        const x = p % W, y = (p / W) | 0;
+        const bordeP = x === 0 || y === 0 || x === W - 1 || y === H - 1 || etq[p - 1] !== anRes.e || etq[p + 1] !== anRes.e || etq[p - W] !== anRes.e || etq[p + W] !== anRes.e;
+        if (bordeP) { d[p * 4] = 243; d[p * 4 + 1] = 201; d[p * 4 + 2] = 105; }
+      }
+      cx2.putImageData(img, 0, 0);
+      const lw = Math.max(2, cv.width / 300);
+      cx2.lineWidth = lw; cx2.strokeStyle = "#f3c969"; cx2.setLineDash([lw * 4, lw * 3]);
+      const { mx, my, ux, uy, a0, a1, b0, b1 } = anRes;
+      cx2.beginPath(); cx2.moveTo(mx + ux * a0, my + uy * a0); cx2.lineTo(mx + ux * a1, my + uy * a1);
+      cx2.moveTo(mx - uy * b0, my + ux * b0); cx2.lineTo(mx - uy * b1, my + ux * b1); cx2.stroke(); cx2.setLineDash([]);
+    }
+    if (anPuntos.length) {
+      cx2.fillStyle = "#e8452c"; cx2.strokeStyle = "#e8452c"; cx2.lineWidth = Math.max(2, cv.width / 300);
+      anPuntos.forEach(([x, y]) => { cx2.beginPath(); cx2.arc(x, y, Math.max(4, cv.width / 150), 0, 7); cx2.fill(); });
+      if (anPuntos.length === 2) { cx2.beginPath(); cx2.moveTo(...anPuntos[0]); cx2.lineTo(...anPuntos[1]); cx2.stroke(); }
+    }
+  }
+  function renderAnalisis() {
+    const caja = $("an-res");
+    if (!anImg) { caja.innerHTML = ""; return; }
+    if (!anRes) { caja.innerHTML = `<div class="vacio">${esc(t("an.nodet"))}</div>`; return; }
+    const cm = (v) => (anEscala ? `${fmt(v / anEscala)} cm` : `${Math.round(v)} px`);
+    const area = anEscala ? `${fmt(anRes.area / anEscala ** 2)} cm²` : `${Math.round(anRes.area)} px²`;
+    const rel = anRes.largo / anRes.ancho, fk = rel < 1.25 ? 0 : rel < 1.75 ? 1 : rel < 2.5 ? 2 : 3;
+    const col = (c) => `<span class="sw-g" style="background:${hex(c.rgb)}"></span>${esc(t("col." + nombreColor(c.rgb)))} <span class="pend">${hex(c.rgb)} · ${Math.round(c.pct * 100)} %</span>`;
+    caja.innerHTML = `<dl class="an-dl">
+      <dt>${esc(t("an.largo"))}</dt><dd>${cm(anRes.largo)}</dd>
+      <dt>${esc(t("an.ancho"))}</dt><dd>${cm(anRes.ancho)}</dd>
+      <dt>${esc(t("an.rel"))}</dt><dd>${fmt(rel, 2)}</dd>
+      <dt>${esc(t("an.forma"))}</dt><dd>${esc(t("an.forma." + fk))}</dd>
+      <dt>${esc(t("an.area"))}</dt><dd>${area}</dd>
+      <dt>${esc(t("an.color1"))}</dt><dd>${col(anRes.colores[0])}</dd>
+      ${anRes.colores[1].pct > 0.12 ? `<dt>${esc(t("an.color2"))}</dt><dd>${col(anRes.colores[1])}</dd>` : ""}
+    </dl>
+    ${anEscala ? "" : `<p class="aviso-in">${esc(t("an.sinescala"))}</p>`}
+    <p class="sub">${esc(t("an.forma.nota"))} ${esc(t("an.color.nota"))}</p>`;
+  }
+  async function revisarModelo() {
+    if (modeloEstado !== "sin-revisar") return;
+    modeloEstado = "revisando";
+    try {
+      const r = await fetch("modelo/model.json", { method: "HEAD", cache: "no-store" });
+      modeloEstado = r.ok ? "disponible" : "no";
+    } catch (e) { modeloEstado = "no"; }
+    renderModelo(null);
+  }
+  function cargarScript(src) {
+    return new Promise((ok, mal) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+  }
+  async function identificar() {
+    if (modeloEstado !== "disponible" || !anRes) return renderModelo(null);
+    $("an-modelo").innerHTML = `<p class="cl-est">${esc(t("an.mod.cargando"))}</p>`;
+    try {
+      if (!window.tf) await cargarScript("https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.22.0/tf.min.js");
+      if (!modelo) modelo = await window.tf.loadLayersModel("modelo/model.json");
+      if (!etiquetas) etiquetas = await (await fetch("modelo/etiquetas.json")).json();
+      // Misma preparación que en el entrenamiento: foto completa, ajustada a 224 × 224 con bordes negros
+      const tmp = document.createElement("canvas"); tmp.width = tmp.height = 224;
+      const tc = tmp.getContext("2d"); tc.fillStyle = "#000"; tc.fillRect(0, 0, 224, 224);
+      const k = 224 / Math.max(anImg.width, anImg.height), w2 = anImg.width * k, h2 = anImg.height * k;
+      tc.drawImage(anImg, (224 - w2) / 2, (224 - h2) / 2, w2, h2);
+      const pred = window.tf.tidy(() => modelo.predict(window.tf.browser.fromPixels(tmp).toFloat().expandDims(0)).dataSync());
+      const top = Array.from(pred).map((p, i) => [etiquetas[i], p]).sort((a2, b2) => b2[1] - a2[1]).slice(0, 3);
+      renderModelo(top);
+    } catch (e) { $("an-modelo").innerHTML = `<p class="cl-est">${esc(t("an.mod.error"))}</p>`; }
+  }
+  function renderModelo(top) {
+    const caja = $("an-modelo");
+    if (modeloEstado !== "disponible") { caja.innerHTML = `<div class="al al-ok">${esc(t("an.mod.no"))}</div>`; return; }
+    if (!top) { caja.innerHTML = ""; return; }
+    caja.innerHTML = `<h3>${esc(t("an.mod.top"))}</h3>` + (top[0][1] < 0.5 ? `<p class="aviso-in">${esc(t("an.mod.duda"))}</p>` : "") +
+      top.map(([c, p]) => `<div class="top3"><button type="button" class="lnk" data-codigo="${esc(c)}">${esc(c)}</button><div class="pg-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div><span>${fmt(p * 100, 1)} %</span></div>`).join("");
+  }
+  function analizar(e) {
+    anRes = medir(e); anSel = e;
+    dibujarAnalisis(); renderAnalisis(); identificar();
+  }
+  $("an-file").addEventListener("change", (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      const esc2 = Math.min(1, 900 / Math.max(img.width, img.height));
+      cv.width = Math.round(img.width * esc2); cv.height = Math.round(img.height * esc2);
+      cx2.drawImage(img, 0, 0, cv.width, cv.height);
+      anImg = img; anDatos = cx2.getImageData(0, 0, cv.width, cv.height); anEscala = null; anPuntos = []; anModo = null;
+      cv.hidden = false; $("an-vacio").hidden = true;
+      $("an-estado").textContent = t("an.escala.ayuda");
+      analizar(segmentar());
+    };
+    img.src = url;
+    ev.target.value = "";
+  });
+  $("an-escala").addEventListener("click", () => {
+    if (!anImg) { $("an-file").click(); return; }
+    anModo = "escala"; anPuntos = []; dibujarAnalisis();
+    $("an-estado").textContent = t("an.escala.p1");
+  });
+  cv.addEventListener("click", (ev) => {
+    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * cv.width / r.width, y = (ev.clientY - r.top) * cv.height / r.height;
+    if (anModo === "escala") {
+      anPuntos.push([x, y]);
+      if (anPuntos.length === 1) $("an-estado").textContent = t("an.escala.p2");
+      else {
+        const dpx = Math.hypot(anPuntos[1][0] - anPuntos[0][0], anPuntos[1][1] - anPuntos[0][1]), cmv = num($("an-cm").value) || 5;
+        anEscala = dpx / cmv; anModo = null;
+        $("an-estado").textContent = t("an.escala.ok", { p: fmt(anEscala) });
+        renderAnalisis();
+      }
+      dibujarAnalisis();
+      return;
+    }
+    if (!anEtiq) return;
+    const e = anEtiq.etq[Math.floor(y) * cv.width + Math.floor(x)];
+    if (e) analizar(e);
+  });
+
+  // ---------- Clima: pronóstico (Open-Meteo) y mediciones de la parcela (Elitech) ----------
+  const LAT = -13.3325, LON = -72.19587, ALT = 3543;
+  const URL_OM = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&elevation=${ALT}` +
+    "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code" +
+    "&timezone=America%2FLima&forecast_days=7";
+  let pron = null, pronEstado = "cargando", pronHora = null;
+  let medidos = [], medArchivo = false;
+
+  const wmo = (c) => {
+    const k = c === 0 ? 0 : c === 1 ? 1 : c === 2 ? 2 : c === 3 ? 3 : c <= 48 ? 45 : c <= 57 ? 51 : c <= 67 ? 61 : c <= 77 ? 71 : c <= 82 ? 80 : c <= 86 ? 85 : c === 95 ? 95 : 96;
+    return t("wmo." + k);
+  };
+  const granizo = (c) => c === 96 || c === 99;
+  const fmtDia = (iso) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+  const fmtFechaHora = (d) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+
+  async function cargarPronostico() {
+    try {
+      const r = await fetch(URL_OM);
+      if (!r.ok) throw new Error(r.status);
+      pron = await r.json(); pronEstado = "ok"; pronHora = new Date();
+      try { localStorage.setItem("andeanid-pron", JSON.stringify({ h: pronHora.getTime(), d: pron })); } catch (e) { /* sin almacenamiento */ }
+    } catch (e) {
+      let guardado = null;
+      try { guardado = JSON.parse(localStorage.getItem("andeanid-pron") || "null"); } catch (e2) { /* nada */ }
+      if (guardado && guardado.d) { pron = guardado.d; pronHora = new Date(guardado.h); pronEstado = "cache"; } else pronEstado = "error";
+    }
+    renderClima();
+  }
+
+  function pronosticoEjemplo() {
+    const hoy = new Date(), dias = [], mins = [1.2, -0.8, 2.5, 3.1, 0.4, -1.6, 2.0], maxs = [17.2, 16.1, 15.0, 14.2, 16.8, 15.5, 17.9], cods = [2, 1, 61, 96, 3, 0, 80];
+    for (let i = 0; i < 7; i++) { const d = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i)); dias.push(d.toISOString().slice(0, 10)); }
+    pron = { current: { temperature_2m: 11.4, relative_humidity_2m: 58, wind_speed_10m: 9.7, precipitation: 0, weather_code: 2 },
+      daily: { time: dias, temperature_2m_min: mins, temperature_2m_max: maxs, precipitation_sum: [0, 0, 3.2, 6.1, 0.4, 0, 1.0], wind_speed_10m_max: [18, 15, 22, 25, 17, 14, 16], weather_code: cods } };
+    pronEstado = "ejemplo"; pronHora = new Date();
+    renderClima();
+  }
+
+  function filasCSV(texto) {
+    texto = texto.replace(/^﻿/, "");
+    const primera = texto.split(/\r?\n/)[0] || "";
+    const sep = (primera.match(/;/g) || []).length > (primera.match(/,/g) || []).length ? ";" : (primera.includes("\t") ? "\t" : ",");
+    return texto.split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split(sep).map((x) => x.replace(/^"|"$/g, "").trim()));
+  }
+  function parseFecha(s) {
+    let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T]?(\d{1,2})?:?(\d{2})?/.exec(s);
+    if (m) return { dia: `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`, d: new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) };
+    m = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})[ T]?(\d{1,2})?:?(\d{2})?/.exec(s);
+    if (m) return { dia: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`, d: new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)) };
+    return null;
+  }
+  function parseClima(texto) {
+    const f = filasCSV(texto);
+    if (f.length < 2) return [];
+    const cab = f[0].map((h) => h.toLowerCase());
+    const iT = cab.findIndex((h) => h.includes("temp")), iH = cab.findIndex((h) => h.includes("hum"));
+    let iF = cab.findIndex((h) => /fecha|time|date|hora/.test(h) && !h.includes("temp"));
+    if (iF < 0) iF = 0;
+    if (iT < 0) return [];
+    const porDia = {};
+    let ultima = null;
+    f.slice(1).forEach((row) => {
+      const fe = parseFecha(row[iF] || ""), tv = num(row[iT]), hv = iH >= 0 ? num(row[iH]) : null;
+      if (!fe || tv === null) return;
+      const o = porDia[fe.dia] || (porDia[fe.dia] = { fecha: fe.dia, min: Infinity, max: -Infinity, hs: [] });
+      o.min = Math.min(o.min, tv); o.max = Math.max(o.max, tv);
+      if (hv !== null) o.hs.push(hv);
+      if (!ultima || fe.d > ultima) ultima = fe.d;
+    });
+    const dias = Object.values(porDia).sort((x, y) => (x.fecha < y.fecha ? -1 : 1));
+    dias.ultima = ultima;
+    return dias;
+  }
+  async function cargarMedidos() {
+    try {
+      const r = await fetch("datos/clima_moray.csv", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      medidos = parseClima(await r.text());
+    } catch (e) { medidos = []; }
+    renderClima();
+  }
+
+  // Gráfico de rango diario (mínima–máxima) con línea de 0 °C
+  function graficoRango(svgEl, dias, extra) {
+    const W = svgEl.clientWidth, H = svgEl.clientHeight;
+    if (!W || !H) return;
+    if (!dias.length) { svgEl.innerHTML = ""; return; }
+    const izq = 36, der = 8, arr = 22, abj = 26;
+    const lo = Math.min(-2, ...dias.map((d) => d.min)) - 1, hi = Math.max(10, ...dias.map((d) => d.max)) + 2;
+    const y = (v) => arr + (hi - v) / (hi - lo) * (H - arr - abj);
+    const bw = (W - izq - der) / dias.length;
+    let s = "";
+    const paso = hi - lo > 30 ? 10 : 5;
+    for (let v = Math.ceil(lo / paso) * paso; v <= hi; v += paso) {
+      s += `<line x1="${izq}" x2="${W - der}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)"/><text x="${izq - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--mute)">${v}°</text>`;
+    }
+    s += `<line x1="${izq}" x2="${W - der}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="#2c6fbb" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+    const conTexto = bw >= 34, cadaEtiqueta = Math.max(1, Math.ceil(46 / bw));
+    dias.forEach((d, i) => {
+      const cx = izq + bw * (i + 0.5), w = Math.max(3, Math.min(18, bw * 0.5));
+      const hel = d.min <= 0, rie = !hel && d.min <= 2;
+      const col = hel ? "#2c6fbb" : rie ? "#7aa7d9" : "var(--mute)";
+      s += `<g data-tip="${esc(t("cl.tip", { d: fmtDia(d.fecha), a: fmt(d.min), b: fmt(d.max) }) + (extra && extra(d) ? " · " + extra(d) : ""))}">`;
+      s += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${arr}" width="${bw.toFixed(1)}" height="${H - arr - abj}" fill="transparent"/>`;
+      s += `<rect x="${(cx - w / 2).toFixed(1)}" y="${y(d.max).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(2, y(d.min) - y(d.max)).toFixed(1)}" rx="${(w / 2).toFixed(1)}" fill="url(#gradT)"/>`;
+      s += `<circle cx="${cx.toFixed(1)}" cy="${y(d.min).toFixed(1)}" r="4" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`;
+      if (conTexto) {
+        s += `<text x="${cx.toFixed(1)}" y="${(y(d.max) - 6).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${fmt(d.max, 0)}°</text>`;
+        s += `<text x="${cx.toFixed(1)}" y="${(y(d.min) + 16).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="${hel ? "#2c6fbb" : "var(--ink)"}">${fmt(d.min, 0)}°</text>`;
+      }
+      if (i % cadaEtiqueta === 0) s += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(fmtDia(d.fecha))}</text>`;
+      s += `</g>`;
+    });
+    svgEl.innerHTML = `<defs><linearGradient id="gradT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9730d"/><stop offset="1" stop-color="#2c6fbb"/></linearGradient></defs>` + s;
+  }
+
+  function renderClima() {
+    const cards = (c) => [["cl.temp", `${fmt(c.temperature_2m)} °C`], ["cl.hum", `${fmt(c.relative_humidity_2m, 0)} %`], ["cl.viento", `${fmt(c.wind_speed_10m)} km/h`], ["cl.lluvia", `${fmt(c.precipitation)} mm`]]
+      .map(([k, v]) => `<div class="cl-card"><span>${esc(t(k))}</span><b>${esc(v)}</b></div>`).join("");
+    let diasPron = [];
+    if (pron && pron.daily) {
+      const dd = pron.daily;
+      diasPron = dd.time.map((f, i) => ({ fecha: f, min: dd.temperature_2m_min[i], max: dd.temperature_2m_max[i], lluvia: dd.precipitation_sum[i], code: dd.weather_code[i] }));
+    }
+    // Panel completo
+    if (pronEstado === "cargando") $("cl-ahora").innerHTML = `<p class="cl-est">${esc(t("cl.cargando"))}</p>`;
+    else if (pronEstado === "error") $("cl-ahora").innerHTML = `<p class="cl-est">${esc(t("cl.error"))} <button type="button" class="btn btn-sec btn-ej" data-ejemplo>${esc(t("cl.ejemplo"))}</button></p>`;
+    else {
+      const c = pron.current || {};
+      const est = pronEstado === "ejemplo" ? t("cl.ejemplo.aviso") : pronEstado === "cache" ? t("cl.cache", { h: fmtFechaHora(pronHora) }) : t("cl.actual", { h: fmtFechaHora(pronHora) });
+      $("cl-ahora").innerHTML = (pronEstado === "ejemplo" ? `<p class="aviso-in cl-est">${esc(est)}</p>` : "") + cards(c) + `<p class="cl-est">${esc(wmo(c.weather_code))}${pronEstado === "ejemplo" ? "" : " · " + esc(est)}</p>`;
+    }
+    graficoRango($("cl-pron"), diasPron, (d) => wmo(d.code));
+    const alertas = diasPron.flatMap((d) => {
+      const out = [];
+      if (d.min <= 0) out.push(`<div class="al al-helada">${esc(t("cl.al.helada", { d: fmtDia(d.fecha), t: fmt(d.min) }))}</div>`);
+      else if (d.min <= 2) out.push(`<div class="al al-riesgo">${esc(t("cl.al.riesgo", { d: fmtDia(d.fecha), t: fmt(d.min) }))}</div>`);
+      if (granizo(d.code)) out.push(`<div class="al al-granizo">${esc(t("cl.al.granizo", { d: fmtDia(d.fecha) }))}</div>`);
+      return out;
+    });
+    $("cl-alertas").innerHTML = diasPron.length ? (alertas.join("") || `<div class="al al-ok">${esc(t("cl.sinalertas"))}</div>`) : "";
+    // Mediciones
+    if (!medidos.length) {
+      $("cl-med-res").innerHTML = `<div class="vacio">${esc(t("cl.med.vacio"))}</div>`;
+      $("cl-med-fig").hidden = true;
+    } else {
+      const mn = medidos.reduce((a, d) => (d.min < a.min ? d : a)), mx = Math.max(...medidos.map((d) => d.max));
+      const hel = medidos.filter((d) => d.min <= 0).length;
+      $("cl-med-res").innerHTML = (medArchivo ? `<p class="aviso-in">${esc(t("cl.med.archivo"))}</p>` : "") +
+        `<p><strong>${esc(t("cl.med.res", { n: medidos.length, min: fmt(mn.min), fmin: fmtDia(mn.fecha), max: fmt(mx), h: hel }))}</strong></p>` +
+        (medidos.ultima ? `<p class="sub">${esc(t("cl.med.ult", { f: fmtFechaHora(medidos.ultima) }))}</p>` : "");
+      $("cl-med-fig").hidden = false;
+      graficoRango($("cl-med"), medidos.slice(-60), (d) => (d.hs.length ? `${t("cl.hum")} ${fmt(d.hs.reduce((a, b) => a + b, 0) / d.hs.length, 0)} %` : ""));
+    }
+    // Resumen en Inicio
+    let mini;
+    if (pronEstado === "ok" || pronEstado === "cache" || pronEstado === "ejemplo") {
+      const c = pron.current || {}, hoy = diasPron[0];
+      const badge = hoy ? (hoy.min <= 0 ? `<span class="badge-h">${esc(t("cl.helada"))}</span>` : hoy.min <= 2 ? `<span class="badge-h badge-r">${esc(t("cl.riesgo"))}</span>` : "") + (granizo(hoy.code) ? ` <span class="badge-h badge-g">${esc(t("cl.granizo"))}</span>` : "") : "";
+      mini = `<strong>${esc(t("cl.ahora"))}</strong><span class="t">${fmt(c.temperature_2m)} °C</span>
+        <span class="d">${esc(wmo(c.weather_code))} · ${esc(t("cl.hum"))} ${fmt(c.relative_humidity_2m, 0)} % · ${esc(t("cl.viento"))} ${fmt(c.wind_speed_10m)} km/h</span>
+        ${hoy ? `<span class="d">${esc(t("cl.mini.hoy", { a: fmt(hoy.min), b: fmt(hoy.max) }))}</span>` : ""}${badge}`;
+      if (pronEstado === "ejemplo") mini += `<span class="badge-h badge-ej">${esc(t("cl.ejemplo"))}</span>`;
+    } else mini = `<strong>${esc(t("cl.ahora"))}</strong><span class="d">${esc(t(pronEstado === "cargando" ? "cl.cargando" : "cl.error"))}</span>` + (pronEstado === "error" ? `<button type="button" class="btn-ej-mini" data-ejemplo>${esc(t("cl.ejemplo"))}</button>` : "");
+    $("cl-mini").innerHTML = mini + `<a href="#clima-ver">${esc(t("cl.mini.ver"))}</a>`;
+  }
+  const roClima = new ResizeObserver(() => renderClima());
+  roClima.observe($("cl-pron"));
+  roClima.observe($("cl-med"));
+
+  // ---------- Eventos ----------
+  const tip = $("tip");
+  document.addEventListener("mousemove", (ev) => {
+    const el = ev.target.closest && ev.target.closest("[data-tip]");
+    if (!el) { tip.hidden = true; return; }
+    tip.textContent = el.getAttribute("data-tip");
+    tip.hidden = false;
+    tip.style.left = `${Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${ev.clientY + 14}px`;
+  });
+  document.addEventListener("click", (ev) => {
+    if (ev.target.closest && ev.target.closest("[data-ejemplo]")) { pronosticoEjemplo(); return; }
+    if (ev.target.closest && ev.target.closest("[data-demo-sim]")) { cargar(RUTA_DEMO, "demo"); return; }
+    const c = ev.target.closest && ev.target.closest("[data-codigo]");
+    if (c) abrirFicha(c.getAttribute("data-codigo"));
+  });
+  $("ficha-cerrar").addEventListener("click", () => $("ficha").close());
+  $("ficha").addEventListener("click", (ev) => { if (ev.target === $("ficha")) $("ficha").close(); });
+  ["q", "f-especie", "f-estado", "f-orden"].forEach((id) => $(id).addEventListener(id === "q" ? "input" : "change", renderCatalogo));
+  $("sel-var").addEventListener("change", renderComparacion);
+  $("sim-esp").addEventListener("change", renderSimilitud);
+  $("sim-umbral").addEventListener("input", renderSimilitud);
+  $("btn-demo").addEventListener("click", () => (modo === "demo" ? cargar(RUTA_REAL, "real") : cargar(RUTA_DEMO, "demo")));
+  $("sel-lang").addEventListener("change", (ev) => {
+    lang = ev.target.value;
+    try { localStorage.setItem("andeanid-lang", lang); } catch (e) { /* sin almacenamiento */ }
+    aplicarIdioma();
+  });
+  $("file-csv").addEventListener("change", (ev) => {
+    const archivo = ev.target.files && ev.target.files[0];
+    if (!archivo) return;
+    const lector = new FileReader();
+    lector.onload = () => {
+      const datos = parseCSV(String(lector.result));
+      if (!datos.length || !("codigo_criba" in datos[0])) { avisoClave = "av.sincod"; aviso(); return; }
+      filas = datos; modo = "archivo"; avisoClave = null; aviso(); render();
+    };
+    lector.readAsText(archivo, "utf-8");
+    ev.target.value = "";
+  });
+
+  $("file-clima").addEventListener("change", (ev) => {
+    const archivo = ev.target.files && ev.target.files[0];
+    if (!archivo) return;
+    const lector = new FileReader();
+    lector.onload = () => { medidos = parseClima(String(lector.result)); medArchivo = true; renderClima(); };
+    lector.readAsText(archivo, "utf-8");
+    ev.target.value = "";
+  });
+
+  // ---------- App instalable (PWA) ----------
+  let promptInstalar = null;
+  window.addEventListener("beforeinstallprompt", (ev) => {
+    ev.preventDefault();
+    promptInstalar = ev;
+    $("btn-instalar").hidden = false;
+  });
+  $("btn-instalar").addEventListener("click", async () => {
+    if (!promptInstalar) return;
+    promptInstalar.prompt();
+    try { await promptInstalar.userChoice; } catch (e) { /* cancelado */ }
+    promptInstalar = null;
+    $("btn-instalar").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { $("btn-instalar").hidden = true; });
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* no disponible aquí */ }
+  }
+
+  // ---------- Arranque ----------
+  aplicarIdioma();
+  mostrarVista();
+  cargar(RUTA_REAL, "real");
+  cargarPronostico();
+  cargarMedidos();
+  setInterval(cargarPronostico, 30 * 60 * 1000);
+}
