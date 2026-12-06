@@ -1,4 +1,4 @@
-# AndeanBio-AI · Ensayo Moray 2026–2027
+# AndeanBio-AI · BANCO DE GERMOPLASMA Ensayo Moray 2026–2027
 
 Plataforma web (Fase 1) para la caracterización agronómica, morfológica y fenológica de 100 entradas de tubérculos andinos (25 de papa nativa, 25 de oca, 25 de olluco y 25 de mashua) del banco de germoplasma CRIBA – UNSAAC, en Moray, Maras, Urubamba, Cusco.
 
