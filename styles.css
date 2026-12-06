@@ -406,3 +406,8 @@ input[type=number]{min-height:44px;width:90px;font:16px "Source Sans 3",sans-ser
 .top3{display:grid;grid-template-columns:110px minmax(0,1fr) 60px;gap:10px;align-items:center;margin:6px 0}
 .top3 span{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:820px){.an-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Reloj de Moray */
+.reloj{font:700 15px Lexend,sans-serif;font-variant-numeric:tabular-nums;padding:3px 10px;border-radius:999px;background:#ffffff1f;color:#fff;border:1px solid #ffffff33}
+.cl-reloj b{font-variant-numeric:tabular-nums}
+.cl-reloj span[data-reloj-fecha]{margin-top:2px}

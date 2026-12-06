@@ -1,6 +1,6 @@
 // AndeanBio-AI · service worker: guarda la plataforma para usarla sin internet en campo.
 // Al cambiar archivos, sube el número de versión para que los celulares descarguen lo nuevo.
-const VERSION = "andeanbio-v1";
+const VERSION = "andeanbio-v2";
 const ARCHIVOS = [
   "./", "index.html", "styles.css", "app.js", "i18n.js", "manifest.webmanifest",
   "datos/datos_moray.csv", "datos/datos_demo.csv", "datos/clima_moray.csv",

@@ -850,7 +850,7 @@
   };
   const granizo = (c) => c === 96 || c === 99;
   const fmtDia = (iso) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
-  const fmtFechaHora = (d) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+  const fmtFechaHora = (d) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Lima" }).format(d) + ` (${t("cl.pe")})`;
 
   async function cargarPronostico() {
     try {
@@ -953,8 +953,23 @@
     svgEl.innerHTML = `<defs><linearGradient id="gradT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9730d"/><stop offset="1" stop-color="#2c6fbb"/></linearGradient></defs>` + s;
   }
 
+  // Reloj con la hora local de Moray (Perú, UTC−5), se actualiza solo
+  function horaMoray(conFecha) {
+    const loc = lang === "en" ? "en-GB" : "es-PE";
+    const h = new Intl.DateTimeFormat(loc, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Lima" }).format(new Date());
+    if (!conFecha) return h;
+    const f = new Intl.DateTimeFormat(loc, { weekday: "long", day: "numeric", month: "long", timeZone: "America/Lima" }).format(new Date());
+    return { h, f: f.charAt(0).toUpperCase() + f.slice(1) };
+  }
+  function tictac() {
+    document.querySelectorAll("[data-reloj]").forEach((el) => (el.textContent = horaMoray()));
+    document.querySelectorAll("[data-reloj-fecha]").forEach((el) => (el.textContent = horaMoray(true).f));
+  }
+  setInterval(tictac, 15000);
+
   function renderClima() {
-    const cards = (c) => [["cl.temp", `${fmt(c.temperature_2m)} °C`], ["cl.hum", `${fmt(c.relative_humidity_2m, 0)} %`], ["cl.viento", `${fmt(c.wind_speed_10m)} km/h`], ["cl.lluvia", `${fmt(c.precipitation)} mm`]]
+    const relojCard = `<div class="cl-card cl-reloj"><span>${esc(t("cl.hora"))}</span><b data-reloj>${esc(horaMoray())}</b><span data-reloj-fecha>${esc(horaMoray(true).f)}</span></div>`;
+    const cards = (c) => relojCard + [["cl.temp", `${fmt(c.temperature_2m)} °C`], ["cl.hum", `${fmt(c.relative_humidity_2m, 0)} %`], ["cl.viento", `${fmt(c.wind_speed_10m)} km/h`], ["cl.lluvia", `${fmt(c.precipitation)} mm`]]
       .map(([k, v]) => `<div class="cl-card"><span>${esc(t(k))}</span><b>${esc(v)}</b></div>`).join("");
     let diasPron = [];
     if (pron && pron.daily) {
@@ -962,8 +977,8 @@
       diasPron = dd.time.map((f, i) => ({ fecha: f, min: dd.temperature_2m_min[i], max: dd.temperature_2m_max[i], lluvia: dd.precipitation_sum[i], code: dd.weather_code[i] }));
     }
     // Panel completo
-    if (pronEstado === "cargando") $("cl-ahora").innerHTML = `<p class="cl-est">${esc(t("cl.cargando"))}</p>`;
-    else if (pronEstado === "error") $("cl-ahora").innerHTML = `<p class="cl-est">${esc(t("cl.error"))} <button type="button" class="btn btn-sec btn-ej" data-ejemplo>${esc(t("cl.ejemplo"))}</button></p>`;
+    if (pronEstado === "cargando") $("cl-ahora").innerHTML = relojCard + `<p class="cl-est">${esc(t("cl.cargando"))}</p>`;
+    else if (pronEstado === "error") $("cl-ahora").innerHTML = relojCard + `<p class="cl-est">${esc(t("cl.error"))} <button type="button" class="btn btn-sec btn-ej" data-ejemplo>${esc(t("cl.ejemplo"))}</button></p>`;
     else {
       const c = pron.current || {};
       const est = pronEstado === "ejemplo" ? t("cl.ejemplo.aviso") : pronEstado === "cache" ? t("cl.cache", { h: fmtFechaHora(pronHora) }) : t("cl.actual", { h: fmtFechaHora(pronHora) });
@@ -996,11 +1011,11 @@
     if (pronEstado === "ok" || pronEstado === "cache" || pronEstado === "ejemplo") {
       const c = pron.current || {}, hoy = diasPron[0];
       const badge = hoy ? (hoy.min <= 0 ? `<span class="badge-h">${esc(t("cl.helada"))}</span>` : hoy.min <= 2 ? `<span class="badge-h badge-r">${esc(t("cl.riesgo"))}</span>` : "") + (granizo(hoy.code) ? ` <span class="badge-h badge-g">${esc(t("cl.granizo"))}</span>` : "") : "";
-      mini = `<strong>${esc(t("cl.ahora"))}</strong><span class="t">${fmt(c.temperature_2m)} °C</span>
+      mini = `<strong>${esc(t("cl.ahora"))}</strong><span class="reloj" title="${esc(t("cl.hora"))}"><span data-reloj>${esc(horaMoray())}</span></span><span class="t">${fmt(c.temperature_2m)} °C</span>
         <span class="d">${esc(wmo(c.weather_code))} · ${esc(t("cl.hum"))} ${fmt(c.relative_humidity_2m, 0)} % · ${esc(t("cl.viento"))} ${fmt(c.wind_speed_10m)} km/h</span>
         ${hoy ? `<span class="d">${esc(t("cl.mini.hoy", { a: fmt(hoy.min), b: fmt(hoy.max) }))}</span>` : ""}${badge}`;
       if (pronEstado === "ejemplo") mini += `<span class="badge-h badge-ej">${esc(t("cl.ejemplo"))}</span>`;
-    } else mini = `<strong>${esc(t("cl.ahora"))}</strong><span class="d">${esc(t(pronEstado === "cargando" ? "cl.cargando" : "cl.error"))}</span>` + (pronEstado === "error" ? `<button type="button" class="btn-ej-mini" data-ejemplo>${esc(t("cl.ejemplo"))}</button>` : "");
+    } else mini = `<strong>${esc(t("cl.ahora"))}</strong><span class="reloj"><span data-reloj>${esc(horaMoray())}</span></span><span class="d">${esc(t(pronEstado === "cargando" ? "cl.cargando" : "cl.error"))}</span>` + (pronEstado === "error" ? `<button type="button" class="btn-ej-mini" data-ejemplo>${esc(t("cl.ejemplo"))}</button>` : "");
     $("cl-mini").innerHTML = mini + `<a href="#clima-ver">${esc(t("cl.mini.ver"))}</a>`;
   }
   const roClima = new ResizeObserver(() => renderClima());
