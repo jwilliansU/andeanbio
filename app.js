@@ -112,6 +112,7 @@
     aviso();
     if (filas.length) render();
     if (typeof renderClima === "function" && $("cl-mini")) renderClima();
+    if ($("gal-lista")) { renderGaleria(); renderPreparar(); }
     if (typeof renderAnalisis === "function") { renderAnalisis(); if (modeloEstado !== "sin-revisar") renderModelo(null); }
   }
 
@@ -171,6 +172,7 @@
       filas = parseCSV(await res.text());
       modo = nuevoModo;
       avisoClave = null;
+      if (nuevoModo !== "real") ultimaVisita = null;
     } catch (e) {
       filas = filasVacias();
       modo = "real";
@@ -178,6 +180,7 @@
     }
     aviso();
     render();
+    if (modo === "real") cargarRegistro();
   }
 
   function aviso() {
@@ -188,6 +191,114 @@
     const b = $("btn-demo");
     b.setAttribute("aria-pressed", modo === "demo" ? "true" : "false");
     b.textContent = t(modo === "demo" ? "btn.real" : "btn.demo");
+  }
+
+  // ---------- Registro de campo: lee datos/registro_campo.xlsx y calcula las variables ----------
+  const RUTA_REGISTRO = "datos/registro_campo.xlsx";
+  let ultimaVisita = null;
+  function cargarXLSX() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "xlsx.full.min.js"; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+  }
+  const sinTilde = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  // Fecha de Excel (número de serie o texto dd/mm/aaaa) → día UTC en milisegundos
+  function diaUTC(v) {
+    if (v === null || v === undefined || v === "") return null;
+    if (typeof v === "number" && v > 30000 && v < 80000) return Math.round((v - 25569)) * 86400000;
+    if (v instanceof Date) return Date.UTC(v.getFullYear(), v.getMonth(), v.getDate());
+    const s = String(v).trim();
+    let m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})/.exec(s);
+    if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return Date.UTC(y, m[2] - 1, +m[1]); }
+    m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+    if (m) return Date.UTC(+m[1], m[2] - 1, +m[3]);
+    return null;
+  }
+  function procesarRegistro(buf) {
+    const wb = window.XLSX.read(buf, { type: "array" });
+    const hoja = (nombre) => {
+      const k = wb.SheetNames.find((n) => sinTilde(n) === nombre);
+      return k ? window.XLSX.utils.sheet_to_json(wb.Sheets[k], { header: 1, raw: true, defval: null }) : null;
+    };
+    const ins = hoja("instrucciones") || [];
+    const celda = (r, c) => (ins[r] && ins[r][c] !== undefined ? ins[r][c] : null);
+    const siembra = diaUTC(celda(2, 1)) ?? Date.UTC(2026, 10, 17);
+    const densidad = num(celda(3, 1)) || 31250;
+    const nPl = num(celda(4, 1)) || 5, mitad = Math.ceil(nPl / 2);
+    const dds = (ms) => (ms === null ? null : Math.round((ms - siembra) / 86400000));
+    const out = {}, reg = (c) => (out[c] || (out[c] = {}));
+    let ultima = null;
+    const marcar = (ms) => { if (ms !== null && (ultima === null || ms > ultima)) ultima = ms; };
+    // Hojas en grilla: fila 2 = fechas de visita, desde la fila 3 = número de plantas (0–5)
+    const grilla = (nombre, fn) => {
+      const R = hoja(nombre); if (!R || R.length < 3) return;
+      const fechas = (R[1] || []).map((v, j) => (j >= 5 ? diaUTC(v) : null));
+      R.slice(2).forEach((fila) => {
+        const cod = String(fila[0] || "").trim().toUpperCase(); if (!/^CRIBA-[MUPO]\d{2}$/.test(cod)) return;
+        const vis = [];
+        fila.forEach((v, j) => { const x = num(v); if (j >= 5 && fechas[j] !== null && x !== null) { vis.push([fechas[j], x]); marcar(fechas[j]); } });
+        vis.sort((p, q) => p[0] - q[0]);
+        if (vis.length) fn(reg(cod), vis);
+      });
+    };
+    const primera = (vis, umbral) => { const v = vis.find(([, x]) => x >= umbral); return v ? dds(v[0]) : null; };
+    grilla("emergencia", (o, vis) => { o.dds_emergencia = primera(vis, mitad); o.pct_emergencia = Math.round((Math.max(...vis.map((v) => v[1])) / nPl) * 1000) / 10; });
+    grilla("floracion", (o, vis) => { o.dds_inicio_floracion = primera(vis, 1); o.dds_plena_floracion = primera(vis, mitad); });
+    grilla("madurez", (o, vis) => { o.dds_madurez = primera(vis, mitad); if (o.dds_madurez !== null) o.periodo_vegetativo = o.dds_madurez; });
+    // Hojas por entrada: una fila por código
+    const porFila = (nombre, fn) => {
+      const R = hoja(nombre); if (!R) return;
+      R.slice(1).forEach((fila) => { const cod = String(fila[0] || "").trim().toUpperCase(); if (/^CRIBA-[MUPO]\d{2}$/.test(cod)) fn(reg(cod), fila); });
+    };
+    porFila("tuberizacion", (o, f) => { const d = diaUTC(f[5]); if (d !== null) { o.dds_inicio_tuberizacion = dds(d); marcar(d); } });
+    porFila("altura", (o, f) => {
+      const xs = f.slice(6, 11).map(num).filter((x) => x !== null);
+      if (xs.length) { o.altura_cm = Math.round((xs.reduce((p, q) => p + q, 0) / xs.length) * 10) / 10; marcar(diaUTC(f[5])); }
+    });
+    porFila("cosecha", (o, f) => {
+      const pl = num(f[6]) || nPl, nt = num(f[7]), pe = num(f[8]), fc = diaUTC(f[5]);
+      if (nt !== null) o.num_tuberculos_planta = Math.round((nt / pl) * 10) / 10;
+      if (pe !== null) { o.peso_tuberculos_planta_g = Math.round((pe / pl) * 10) / 10; o.rendimiento_tha = Math.round(((pe / pl) * densidad / 1e6) * 100) / 100; }
+      if (fc !== null) marcar(fc);
+    });
+    porFila("morfologia", (o, f) => {
+      ["habito_planta", "color_flor_rhs", "forma_tuberculo", "color_piel_rhs", "color_pulpa_rhs"].forEach((k, i) => { if (!vacio(f[5 + i])) o[k] = String(f[5 + i]).trim(); });
+      if (!vacio(f[10])) o.observaciones = String(f[10]).trim();
+    });
+    // completar periodo vegetativo con la cosecha si no hay madurez registrada
+    porFila("cosecha", (o, f) => { const fc = diaUTC(f[5]); if (o.periodo_vegetativo === undefined && fc !== null) o.periodo_vegetativo = dds(fc); });
+    // Videos (enlaces de YouTube u otros)
+    const videos = [];
+    (hoja("videos") || []).slice(1).forEach((f) => {
+      const enlace = String(f[3] || "").trim(); if (!/^https?:\/\//i.test(enlace)) return;
+      const d = diaUTC(f[0]), cod = String(f[1] || "").trim().toUpperCase(), et = sinTilde(f[2]);
+      videos.push({ enlace, fecha: d === null ? null : fechaISO(d), codigo: /^CRIBA-[MUPO]\d{2}$/.test(cod) ? cod : "GENERAL", etapa: ETAPAS.includes(et) ? et : "otro", desc: vacio(f[4]) ? "" : String(f[4]).trim() });
+    });
+    return { datos: out, ultima, siembra, videos };
+  }
+  function aplicarRegistro(res) {
+    let n = 0;
+    filas.forEach((f) => {
+      const o = res.datos[f.codigo_criba]; if (!o) return;
+      Object.entries(o).forEach(([k, v]) => { if (v !== null && v !== undefined && v !== "") { f[k] = v; n++; } });
+    });
+    ultimaVisita = res.ultima;
+    return n;
+  }
+  async function cargarRegistro() {
+    try {
+      const r = await fetch(RUTA_REGISTRO, { cache: "no-store" });
+      if (!r.ok) return;
+      await cargarXLSX();
+      const res = procesarRegistro(await r.arrayBuffer());
+      videosExcel = (res.videos || []).map(videoDeExcel);
+      if ($("gal-lista")) { renderGaleria(); refrescarFichaFotos(); }
+      if (modo === "real") { aplicarRegistro(res); render(); }
+    } catch (e) { /* sin registro todavía */ }
+  }
+  function renderUltima() {
+    const el = $("st-ultima"); if (!el) return;
+    el.textContent = ultimaVisita === null ? t("st.sinvisitas")
+      : t("st.ultima", { f: new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(ultimaVisita)) });
   }
 
   // ---------- Cálculos ----------
@@ -233,6 +344,7 @@
     const total = filas.length * VARS.length;
     $("st-avance").textContent = total ? `${Math.round((filas.reduce((a, f) => a + llenas(f), 0) / total) * 100)} %` : "0 %";
     $("st-etapa").textContent = etapa(d);
+    renderUltima();
     dibujarMapa();
     renderTimeline(d);
     renderPlan();
@@ -396,7 +508,8 @@
       }).join("");
       return `<div class="f-grupo"><h3>${esc(t("g." + g))}</h3><table class="f-tabla"><thead><tr><th>${esc(t("th.var"))}</th><th>${esc(t("fi.valor"))}</th><th>${esc(t("fi.prom", { e: tEsp(f.especie).toLowerCase() }))}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }).join("");
-    $("ficha-body").innerHTML = gen + grupos;
+    $("ficha-body").innerHTML = gen + `<div class="f-grupo" id="ficha-fotos">${fotosDeFicha(f.codigo_criba)}</div>` + grupos;
+    if (medios === null) cargarGaleria();
     const dlg = $("ficha");
     if (!dlg.open) { if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", ""); }
   }
@@ -442,7 +555,7 @@
   roMapa.observe(svg);
 
   // ---------- Vistas (menú) y enlaces de los QR ----------
-  const VISTAS = ["inicio", "explorar", "diversidad", "foto"];
+  const VISTAS = ["inicio", "explorar", "diversidad", "foto", "galeria"];
   let pendiente = null;
   function abrirPendiente() {
     if (!pendiente || !filas.length) return;
@@ -451,7 +564,7 @@
   }
   function mostrarVista() {
     const h = decodeURIComponent(location.hash.replace("#", ""));
-    let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : "explorar";
+    let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : h === "subir-fotos" ? "galeria" : "explorar";
     if (/^CRIBA-[MUPO]\d{2}$/i.test(h)) { v = "explorar"; pendiente = h.toUpperCase(); }
     VISTAS.forEach((x) => ($("v-" + x).hidden = x !== v));
     document.querySelectorAll(".tabs a").forEach((a) => {
@@ -460,6 +573,8 @@
     if (VISTAS.includes(h) || h === "") window.scrollTo(0, 0);
     if (h === "clima-ver") requestAnimationFrame(() => $("clima").scrollIntoView());
     if (v === "foto") revisarModelo();
+    if (v !== "explorar" && $("ficha").open) $("ficha").close();
+    if (v === "galeria") { cargarGaleria(); if (h === "subir-fotos") requestAnimationFrame(() => $("subir-fotos").scrollIntoView()); }
     abrirPendiente();
   }
   window.addEventListener("hashchange", mostrarVista);
@@ -1054,12 +1169,25 @@
     const archivo = ev.target.files && ev.target.files[0];
     if (!archivo) return;
     const lector = new FileReader();
-    lector.onload = () => {
-      const datos = parseCSV(String(lector.result));
-      if (!datos.length || !("codigo_criba" in datos[0])) { avisoClave = "av.sincod"; aviso(); return; }
-      filas = datos; modo = "archivo"; avisoClave = null; aviso(); render();
-    };
-    lector.readAsText(archivo, "utf-8");
+    if (/\.xlsx$/i.test(archivo.name)) {
+      lector.onload = async () => {
+        try {
+          await cargarXLSX();
+          const res = procesarRegistro(lector.result);
+          if (modo !== "real") { await cargar(RUTA_REAL, "real"); }
+          videosExcel = (res.videos || []).map(videoDeExcel); renderGaleria();
+          aplicarRegistro(res); modo = "archivo"; avisoClave = "av.excel"; aviso(); render();
+        } catch (e) { avisoClave = "av.excel.error"; aviso(); }
+      };
+      lector.readAsArrayBuffer(archivo);
+    } else {
+      lector.onload = () => {
+        const datos = parseCSV(String(lector.result));
+        if (!datos.length || !("codigo_criba" in datos[0])) { avisoClave = "av.sincod"; aviso(); return; }
+        filas = datos; modo = "archivo"; avisoClave = null; aviso(); render();
+      };
+      lector.readAsText(archivo, "utf-8");
+    }
     ev.target.value = "";
   });
 
@@ -1090,6 +1218,336 @@
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) { /* no disponible aquí */ }
   }
+
+  // ---------- Fotos y videos: bitácora desde la carpeta fotos/ del repositorio ----------
+  const REPO = (() => {
+    const h = location.hostname;
+    const repo = location.pathname.split("/").filter(Boolean)[0];
+    if (/\.github\.io$/i.test(h) && repo) return { dueno: h.split(".")[0], repo, enPages: true };
+    return { dueno: "jwilliansU", repo: "andeanbio", enPages: false };
+  })();
+  const RAMA = "main", CARPETA_FOTOS = "fotos/";
+  const ETAPAS = ["siembra", "emergencia", "crecimiento", "floracion", "tuberizacion", "madurez", "cosecha", "tuberculos", "sanidad", "clima", "campo", "otro"];
+  const EXT_IMG = /\.(jpe?g|png|webp|gif)$/i, EXT_VID = /\.(mp4|webm|mov|m4v)$/i;
+  const NOMBRE_RE = /^(CRIBA-[MUPO]\d{2}|GENERAL)_(\d{4}-\d{2}-\d{2})_([a-z]+)(?:_(\d+))?\.[a-z0-9]+$/i;
+  const LIMITE_GITHUB = 25 * 1024 * 1024, LADO_FOTO = 1600;
+  let medios = null, videosExcel = [], galEstado = "inicial";
+  let visorLista = [], visorPos = 0;
+  const etq = (k) => t("gal.et." + k);
+  const rutaURL = (ruta) => ruta.split("/").map(encodeURIComponent).join("/");
+  const urlMedio = (ruta) => (REPO.enPages ? rutaURL(ruta) : `https://raw.githubusercontent.com/${REPO.dueno}/${REPO.repo}/${RAMA}/${rutaURL(ruta)}`);
+  const fechaISO = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const hoyLima = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(new Date());
+  function ddsDe(fecha) {
+    if (!fecha) return null;
+    const [y, m, d] = fecha.split("-").map(Number), [ys, ms, ds] = SIEMBRA_DEFECTO.split("-").map(Number);
+    return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(ys, ms - 1, ds)) / 86400000);
+  }
+  const fechaLarga = (fecha) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(fecha + "T00:00:00Z"));
+
+  function medioDeRuta(ruta, tam) {
+    const base = ruta.split("/").pop();
+    const tipo = EXT_IMG.test(base) ? "foto" : EXT_VID.test(base) ? "video" : null;
+    if (!tipo) return null;
+    const m = NOMBRE_RE.exec(base);
+    const et = m ? sinTilde(m[3]) : "otro";
+    return { tipo, ruta, src: urlMedio(ruta), nombre: base, tam, codigo: m ? m[1].toUpperCase() : null, fecha: m ? m[2] : null, etapa: ETAPAS.includes(et) ? et : "otro", n: m && m[4] ? +m[4] : 0 };
+  }
+  function videoDeExcel(v) {
+    const yt = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(v.enlace);
+    return { tipo: yt ? "youtube" : "enlace", yt: yt ? yt[1] : null, src: yt ? `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg` : null, enlace: v.enlace, nombre: v.desc || v.enlace, desc: v.desc, codigo: v.codigo, fecha: v.fecha, etapa: v.etapa, n: 0 };
+  }
+  function todosMedios() {
+    return [...(medios || []), ...videosExcel].sort((a, b) =>
+      (b.fecha || "").localeCompare(a.fecha || "") || String(a.codigo || "~").localeCompare(String(b.codigo || "~")) || a.n - b.n || a.nombre.localeCompare(b.nombre));
+  }
+
+  async function cargarGaleria(forzar) {
+    if (galEstado === "cargando") return;
+    const CLAVE = "andeanbio-fotos";
+    let lista = null;
+    if (!forzar) { try { const c = JSON.parse(sessionStorage.getItem(CLAVE) || "null"); if (c && Date.now() - c.t < 10 * 60 * 1000) lista = c.l; } catch (e) { /* sin caché */ } }
+    if (!lista) {
+      galEstado = "cargando"; renderGaleria();
+      try {
+        const r = await fetch(`https://api.github.com/repos/${REPO.dueno}/${REPO.repo}/git/trees/${RAMA}?recursive=1`, { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const j = await r.json();
+        lista = (j.tree || []).filter((x) => x.type === "blob" && x.path.startsWith(CARPETA_FOTOS)).map((x) => [x.path, x.size]);
+        try { sessionStorage.setItem(CLAVE, JSON.stringify({ t: Date.now(), l: lista })); } catch (e) { /* sin caché */ }
+      } catch (e) {
+        galEstado = "error"; if (!medios) medios = [];
+        renderGaleria(); refrescarFichaFotos(); return;
+      }
+    }
+    medios = lista.map(([p, s]) => medioDeRuta(p, s)).filter(Boolean);
+    galEstado = "ok";
+    renderGaleria(); refrescarFichaFotos(); renderPreparar();
+  }
+
+  function llenarFiltrosGaleria() {
+    const vE = $("gal-esp").value, vN = $("gal-ent").value, vT = $("gal-etapa").value;
+    $("gal-esp").innerHTML = `<option value="">${esc(t("gal.todas.esp"))}</option>` + ESPECIES.map((e) => `<option value="${e.letra}">${esc(tEsp(e.nombre))}</option>`).join("") + `<option value="G">${esc(t("gal.general"))}</option>`;
+    $("gal-esp").value = vE;
+    const cods = Object.keys(POSICION).filter((c) => !$("gal-esp").value || $("gal-esp").value === c[6]).sort();
+    $("gal-ent").innerHTML = `<option value="">${esc(t("gal.todas.ent"))}</option>` + cods.map((c) => `<option>${c}</option>`).join("");
+    $("gal-ent").value = cods.includes(vN) ? vN : "";
+    $("gal-ent").disabled = $("gal-esp").value === "G";
+    $("gal-etapa").innerHTML = `<option value="">${esc(t("gal.todas.etapa"))}</option>` + ETAPAS.map((k) => `<option value="${k}">${esc(etq(k))}</option>`).join("");
+    $("gal-etapa").value = vT;
+  }
+  function miniatura(m, i, grupo) {
+    const cod = m.codigo === "GENERAL" ? t("gal.general.c") : m.codigo || t("gal.sinclas");
+    const color = m.codigo && m.codigo !== "GENERAL" ? esp(ESPECIES.find((e) => e.letra === m.codigo[6]).nombre).band : "#9fd0a5";
+    const img = m.tipo === "foto" ? `<img src="${esc(m.src)}" alt="" loading="lazy" decoding="async">`
+      : m.tipo === "youtube" ? `<img src="${esc(m.src)}" alt="" loading="lazy">`
+      : m.tipo === "video" ? `<video src="${esc(m.src)}#t=0.5" preload="metadata" muted playsinline></video>` : `<span class="gal-link">↗</span>`;
+    const play = m.tipo === "foto" ? "" : `<span class="gal-play" aria-hidden="true">▶</span>`;
+    return `<button type="button" class="gal-item" data-grupo="${grupo}" data-i="${i}" aria-label="${esc(t("gal.ver", { c: cod, e: etq(m.etapa) }))}">
+      <span class="gal-img">${img}${play}</span>
+      <span class="gal-pie">${grupo === "ficha"
+        ? `<strong>${esc(etq(m.etapa))}</strong> <span>${ddsDe(m.fecha) !== null ? esc(t("gal.dds.c", { d: ddsDe(m.fecha) })) : ""}</span>`
+        : `<span class="sw" style="background:${color}"></span><strong>${esc(cod)}</strong> <span>${esc(etq(m.etapa))}</span>`}</span></button>`;
+  }
+  let galGrupos = {};
+  function renderGaleria() {
+    if (!$("gal-lista")) return;
+    llenarFiltrosGaleria();
+    const fE = $("gal-esp").value, fN = $("gal-ent").value, fT = $("gal-etapa").value;
+    const todos = todosMedios();
+    const lista = todos.filter((m) => (!fE || (fE === "G" ? m.codigo === "GENERAL" : m.codigo && m.codigo[6] === fE)) && (!fN || m.codigo === fN) && (!fT || m.etapa === fT));
+    const nf = todos.filter((m) => m.tipo === "foto").length, nv = todos.length - nf;
+    $("gal-estado").textContent = galEstado === "cargando" ? t("gal.cargando") : galEstado === "error" ? t("gal.error") : todos.length ? t("gal.cuenta", { f: nf, v: nv }) : "";
+    if (!lista.length) {
+      $("gal-lista").innerHTML = galEstado === "cargando" ? "" : `<p class="vacio">${esc(todos.length ? t("gal.vacio.filtro") : t("gal.vacio"))}</p>`;
+      galGrupos = {}; return;
+    }
+    const porFecha = new Map();
+    lista.forEach((m) => { const k = m.fecha || ""; if (!porFecha.has(k)) porFecha.set(k, []); porFecha.get(k).push(m); });
+    galGrupos = { todo: lista };
+    let idx = 0, html = "";
+    porFecha.forEach((ms, f) => {
+      const d = ddsDe(f);
+      html += `<div class="gal-dia"><h3>${esc(f ? fechaLarga(f) : t("gal.sinfecha"))}${d !== null ? ` <span class="sub">· ${esc(t("gal.dds", { d }))}</span>` : ""}</h3><div class="gal-grid">`;
+      ms.forEach((m) => { html += miniatura(m, idx++, "todo"); });
+      html += `</div></div>`;
+    });
+    $("gal-lista").innerHTML = html;
+  }
+
+  // Fotos dentro de la ficha de cada entrada
+  function fotosDeFicha(codigo) {
+    const lista = todosMedios().filter((m) => m.codigo === codigo).reverse();
+    galGrupos.ficha = lista;
+    const cuerpo = medios === null ? `<p class="pend">${esc(t("fi.cargando"))}</p>`
+      : lista.length ? `<div class="gal-grid gal-grid-mini">${lista.map((m, i) => miniatura(m, i, "ficha")).join("")}</div>`
+      : `<p class="pend">${esc(t("fi.sinfotos"))} <a href="#subir-fotos">${esc(t("fi.comosubir"))}</a></p>`;
+    return `<h3>${esc(t("fi.fotos"))}</h3>${cuerpo}`;
+  }
+  function refrescarFichaFotos() {
+    const caja = $("ficha-fotos");
+    if (caja && $("ficha").open) caja.innerHTML = fotosDeFicha($("ficha-titulo").textContent);
+  }
+
+  // Visor
+  function abrirVisor(lista, i) {
+    visorLista = lista; visorPos = i; pintarVisor();
+    const dlg = $("visor");
+    if (!dlg.open) { if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", ""); }
+  }
+  function pintarVisor() {
+    const m = visorLista[visorPos]; if (!m) return;
+    const cod = m.codigo === "GENERAL" ? t("gal.general") : m.codigo || t("gal.sinclas");
+    $("visor-titulo").textContent = `${cod} · ${etq(m.etapa)}`;
+    const d = ddsDe(m.fecha), e = m.codigo && m.codigo !== "GENERAL" ? ESPECIES.find((x) => x.letra === m.codigo[6]) : null;
+    $("visor-meta").textContent = [e ? tEsp(e.nombre) : null, m.fecha ? fechaLarga(m.fecha) : null, d !== null ? t("gal.dds", { d }) : null].filter(Boolean).join(" · ");
+    let h = "";
+    if (m.tipo === "foto") h = `<img src="${esc(m.src)}" alt="${esc(`${cod}, ${etq(m.etapa)}`)}">`;
+    else if (m.tipo === "video") h = `<video src="${esc(m.src)}" controls playsinline preload="metadata"></video>`;
+    else if (m.tipo === "youtube") h = `<iframe src="https://www.youtube-nocookie.com/embed/${esc(m.yt)}" title="${esc(m.desc || cod)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>`;
+    h += m.tipo === "foto" ? "" : `<p class="sub visor-desc">${m.desc ? esc(m.desc) + " · " : ""}<a href="${esc(m.enlace || m.src)}" target="_blank" rel="noopener">${esc(t("gal.abrir"))}</a></p>`;
+    $("visor-medio").innerHTML = h;
+    $("visor-pos").textContent = t("gal.pos", { i: visorPos + 1, n: visorLista.length });
+    $("visor-ant").disabled = visorPos === 0; $("visor-sig").disabled = visorPos >= visorLista.length - 1;
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest(".gal-item");
+    if (b) abrirVisor(galGrupos[b.dataset.grupo] || [], +b.dataset.i);
+  });
+  $("visor-ant").addEventListener("click", () => { if (visorPos > 0) { visorPos--; pintarVisor(); } });
+  $("visor-sig").addEventListener("click", () => { if (visorPos < visorLista.length - 1) { visorPos++; pintarVisor(); } });
+  $("visor-cerrar").addEventListener("click", () => $("visor").close());
+  $("visor").addEventListener("click", (ev) => { if (ev.target === $("visor")) $("visor").close(); });
+  $("visor").addEventListener("close", () => { $("visor-medio").innerHTML = ""; });
+  $("visor").addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft") $("visor-ant").click();
+    if (ev.key === "ArrowRight") $("visor-sig").click();
+  });
+  ["gal-esp", "gal-ent", "gal-etapa"].forEach((id) => $(id).addEventListener("change", renderGaleria));
+  $("gal-recargar").addEventListener("click", () => cargarGaleria(true));
+
+  // ---------- Preparar fotos: achicar, leer el QR y renombrar ----------
+  let gpItems = [], gpSec = 0, gpOcupado = false;
+  function llenarSelectsPreparar() {
+    const vT = $("gp-etapa").value || "emergencia", vC = $("gp-cod").value;
+    $("gp-etapa").innerHTML = ETAPAS.map((k) => `<option value="${k}">${esc(etq(k))}</option>`).join("");
+    $("gp-etapa").value = vT;
+    $("gp-cod").innerHTML = opcionesCodigo(true);
+    $("gp-cod").value = vC;
+    if (!$("gp-fecha").value) $("gp-fecha").value = hoyLima();
+  }
+  function opcionesCodigo(conVacio) {
+    return (conVacio ? `<option value="">${esc(t("gp.cod.no"))}</option>` : "") + `<option value="GENERAL">${esc(t("gal.general"))}</option>` +
+      ESPECIES.map((e) => `<optgroup label="${esc(tEsp(e.nombre))}">${Object.keys(POSICION).filter((c) => c[6] === e.letra).sort().map((c) => `<option>${c}</option>`).join("")}</optgroup>`).join("");
+  }
+  function nombresFinales() {
+    const usados = {};
+    (medios || []).forEach((m) => { if (m.codigo && m.fecha) { const k = `${m.codigo}_${m.fecha}_${m.etapa}`; usados[k] = Math.max(usados[k] || 0, m.n); } });
+    const fecha = $("gp-fecha").value || hoyLima();
+    gpItems.forEach((it) => {
+      it.final = null;
+      if (!it.incluir || !it.codigo || it.error) return;
+      const k = `${it.codigo}_${fecha}_${it.etapa}`;
+      usados[k] = (usados[k] || 0) + 1;
+      const ext = it.tipo === "foto" ? "jpg" : (it.file.name.split(".").pop() || "mp4").toLowerCase();
+      it.final = `${k}_${String(usados[k]).padStart(2, "0")}.${ext}`;
+    });
+  }
+  const mb = (b) => fmt(Math.round((b / 1048576) * 10) / 10);
+  function renderPreparar() {
+    if (!$("gp-lista")) return;
+    llenarSelectsPreparar();
+    $("gp-limpiar").hidden = !gpItems.length;
+    if (!gpItems.length) { $("gp-lista").innerHTML = ""; $("gp-descargar").disabled = true; if (!gpOcupado) $("gp-estado").textContent = t("gp.vacio"); return; }
+    nombresFinales();
+    $("gp-lista").innerHTML = gpItems.map((it, i) => {
+      const nota = it.error ? `<span class="gp-nota gp-mal">${esc(t(it.error))}</span>`
+        : it.origen === "qr" ? `<span class="gp-nota gp-bien">${esc(t("gp.qr.si"))}</span>`
+        : it.origen === "hereda" ? `<span class="gp-nota">${esc(t("gp.qr.hereda"))}</span>` : "";
+      const vista = it.tipo === "foto" ? `<img src="${it.url}" alt="" loading="lazy">` : `<span class="gp-vid" aria-hidden="true">▶</span>`;
+      return `<div class="gp-fila${it.incluir && !it.error ? "" : " gp-off"}" data-i="${i}">
+        <label class="gp-inc"><input type="checkbox" data-campo="incluir"${it.incluir && !it.error ? " checked" : ""}${it.error ? " disabled" : ""}><span class="sr">${esc(t("gp.incluir"))}</span></label>
+        <span class="gp-mini">${vista}</span>
+        <span class="gp-info"><span class="gp-orig">${esc(it.file.name)} · ${mb(it.file.size)} MB</span>
+          <span class="gp-sel"><select data-campo="codigo" aria-label="${esc(t("gp.cod"))}">${opcionesCodigo(true)}</select>
+          <select data-campo="etapa" aria-label="${esc(t("gp.etapa"))}">${ETAPAS.map((k) => `<option value="${k}">${esc(etq(k))}</option>`).join("")}</select></span>
+          ${nota}
+          <span class="gp-final">${it.final ? `${esc(t("gp.nombre"))} <code>${esc(it.final)}</code>` : ""}</span></span></div>`;
+    }).join("");
+    $("gp-lista").querySelectorAll(".gp-fila").forEach((el) => {
+      const it = gpItems[+el.dataset.i];
+      el.querySelector('[data-campo="codigo"]').value = it.codigo || "";
+      el.querySelector('[data-campo="etapa"]').value = it.etapa;
+    });
+    const listos = gpItems.filter((it) => it.final).length, faltan = gpItems.filter((it) => it.incluir && !it.error && !it.codigo).length;
+    $("gp-descargar").disabled = gpOcupado || !listos;
+    if (!gpOcupado) $("gp-estado").textContent = [t("gp.listo", { n: listos }), faltan ? t("gp.faltan", { n: faltan }) : "", gpSec ? t("gp.fechafoto") : ""].filter(Boolean).join(" ");
+  }
+  $("gp-lista").addEventListener("change", (ev) => {
+    const fila = ev.target.closest(".gp-fila"); if (!fila) return;
+    const it = gpItems[+fila.dataset.i], c = ev.target.dataset.campo;
+    if (c === "incluir") it.incluir = ev.target.checked;
+    if (c === "codigo") { it.codigo = ev.target.value || null; it.origen = "mano"; }
+    if (c === "etapa") { it.etapa = ev.target.value; it.etapaMano = true; }
+    renderPreparar();
+  });
+  $("gp-cod").addEventListener("change", () => { gpItems.forEach((it) => { if (!it.origen || it.origen === "lote") { it.codigo = $("gp-cod").value || null; it.origen = it.codigo ? "lote" : null; } }); renderPreparar(); });
+  $("gp-etapa").addEventListener("change", () => { gpItems.forEach((it) => { if (!it.etapaMano) it.etapa = $("gp-etapa").value; }); renderPreparar(); });
+  $("gp-fecha").addEventListener("change", () => { gpSec = 0; renderPreparar(); });
+  $("gp-limpiar").addEventListener("click", () => { gpItems.forEach((it) => it.url && URL.revokeObjectURL(it.url)); gpItems = []; gpSec = 0; renderPreparar(); });
+
+  async function abrirImagen(file) {
+    try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) { /* probar con <img> */ }
+    return new Promise((ok, mal) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { ok(im); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.onerror = mal; im.src = u; });
+  }
+  function lienzo(img, lado) {
+    const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight, k = Math.min(1, lado / Math.max(w, h));
+    const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+  let lectorQR = null;
+  async function obtenerLectorQR() {
+    if (lectorQR) return lectorQR;
+    if ("BarcodeDetector" in window) {
+      try {
+        const fm = await window.BarcodeDetector.getSupportedFormats();
+        if (fm.includes("qr_code")) { const det = new window.BarcodeDetector({ formats: ["qr_code"] }); lectorQR = async (img) => (await det.detect(lienzo(img, 2000))).map((x) => x.rawValue); return lectorQR; }
+      } catch (e) { /* usar jsQR */ }
+    }
+    if (!window.jsQR) await new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "jsQR.js"; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+    lectorQR = async (img) => {
+      for (const lado of [1000, 1800]) {
+        const c = lienzo(img, lado), d = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+        const r = window.jsQR(d.data, c.width, c.height, { inversionAttempts: "attemptBoth" });
+        if (r && r.data) return [r.data];
+        await new Promise((ok) => setTimeout(ok, 0));
+      }
+      return [];
+    };
+    return lectorQR;
+  }
+  $("gp-file").addEventListener("change", async (ev) => {
+    const nuevos = [...(ev.target.files || [])].filter((f) => /^image\//.test(f.type) || /^video\//.test(f.type) || EXT_IMG.test(f.name) || EXT_VID.test(f.name) || /\.hei[cf]$/i.test(f.name));
+    ev.target.value = "";
+    if (!nuevos.length) return;
+    nuevos.sort((a, b) => a.lastModified - b.lastModified || a.name.localeCompare(b.name));
+    const items = nuevos.map((f) => {
+      const tipo = /^video\//.test(f.type) || EXT_VID.test(f.name) ? "video" : "foto";
+      const codigo = $("gp-cod").value || null;
+      return { file: f, tipo, url: tipo === "foto" ? URL.createObjectURL(f) : null, codigo, origen: codigo ? "lote" : null, etapa: $("gp-etapa").value || "emergencia", incluir: true,
+        error: tipo === "video" && f.size > LIMITE_GITHUB ? "gp.grande" : null };
+    });
+    gpItems = gpItems.concat(items);
+    // Si todas las fotos son del mismo día, usar esa fecha
+    const dias = new Set(nuevos.map((f) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(new Date(f.lastModified))));
+    if (dias.size === 1) { const d = [...dias][0]; if (d <= hoyLima() && d >= SIEMBRA_DEFECTO) { $("gp-fecha").value = d; gpSec = 1; } }
+    gpOcupado = true; renderPreparar();
+    // Leer QR: el código pasa a las fotos siguientes hasta la próxima etiqueta
+    if ($("gp-qr").checked) {
+      let lector = null;
+      try { lector = await obtenerLectorQR(); } catch (e) { $("gp-estado").textContent = t("gp.qr.sin"); }
+      let ultimo = null;
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.tipo !== "foto" || it.error) continue;
+        $("gp-estado").textContent = t("gp.leyendo", { i: i + 1, n: items.length });
+        let cod = null;
+        try {
+          const img = await abrirImagen(it.file);
+          if (lector) { const vals = await lector(img); for (const v of vals) { const m = /CRIBA-[MUPO]\d{2}/i.exec(v || ""); if (m) { cod = m[0].toUpperCase(); break; } } }
+          if (img.close) img.close();
+        } catch (e) { it.error = "gp.noimg"; continue; }
+        if (cod) { it.codigo = cod; it.origen = "qr"; ultimo = cod; }
+        else if (ultimo && it.origen !== "mano") { it.codigo = ultimo; it.origen = "hereda"; }
+      }
+    } else {
+      for (const it of items) { if (it.tipo === "foto") { try { const img = await abrirImagen(it.file); if (img.close) img.close(); } catch (e) { it.error = "gp.noimg"; } } }
+    }
+    gpOcupado = false; renderPreparar();
+  });
+  $("gp-descargar").addEventListener("click", async () => {
+    nombresFinales();
+    const lista = gpItems.filter((it) => it.final);
+    if (!lista.length) return;
+    gpOcupado = true; $("gp-descargar").disabled = true;
+    let antes = 0, despues = 0;
+    for (let i = 0; i < lista.length; i++) {
+      const it = lista[i];
+      $("gp-estado").textContent = t("gp.preparando", { i: i + 1, n: lista.length });
+      let blob = it.file;
+      if (it.tipo === "foto") {
+        try { const img = await abrirImagen(it.file); const c = lienzo(img, LADO_FOTO); if (img.close) img.close(); blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82)); } catch (e) { it.error = "gp.noimg"; continue; }
+      }
+      antes += it.file.size; despues += blob.size;
+      const a = document.createElement("a"), u = URL.createObjectURL(blob);
+      a.href = u; a.download = it.final; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 20000);
+      await new Promise((ok) => setTimeout(ok, 350));
+    }
+    gpOcupado = false; renderPreparar();
+    $("gp-estado").textContent = t("gp.hecho", { n: lista.length, mb: mb(despues), mb0: mb(antes) });
+  });
 
   // ---------- Arranque ----------
   aplicarIdioma();

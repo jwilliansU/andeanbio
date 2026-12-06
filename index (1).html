@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AndeanBio-AI · Tubérculos andinos</title>
+<meta name="description" content="AndeanBio-AI: caracterización, visión artificial y monitoreo del clima para conocer la diversidad real de papa nativa, oca, olluco y mashua. CRIBA – UNSAAC, Moray, Cusco.">
+<meta name="theme-color" content="#0f2418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/icono-192.png" type="image/png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="appnav" data-i18n-aria="nav.aria" aria-label="Secciones de AndeanBio-AI">
+  <a class="marca" href="#inicio">AndeanBio-AI</a>
+  <div class="tabs">
+    <a href="#inicio" data-vista="inicio" data-i18n="nav.inicio">Inicio</a>
+    <a href="#explorar" data-vista="explorar"><span class="num">1</span><span data-i18n="nav.explorar">Explorar biodiversidad</span></a>
+    <a href="#diversidad" data-vista="diversidad"><span class="num">2</span><span data-i18n="nav.diversidad">Diversidad y siembra</span></a>
+    <a href="#foto" data-vista="foto"><span class="num">3</span><span data-i18n="nav.foto">Identificar por foto</span></a>
+    <a href="#galeria" data-vista="galeria" data-i18n="nav.galeria">Fotos y videos</a>
+  </div>
+  <div class="nav-acc">
+    <button type="button" id="btn-instalar" class="mini" hidden data-i18n="nav.instalar">Instalar app</button>
+    <select id="sel-lang" class="mini sel-lang" aria-label="Idioma / Language / Simi"></select>
+  </div>
+</nav>
+
+<!-- ===================== INICIO ===================== -->
+<div id="v-inicio" class="vista">
+  <header class="ini-hero">
+    <svg class="paisaje" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1f15"/><stop offset=".3" stop-color="#1c3a29"/><stop offset=".5" stop-color="#4f6d48"/><stop offset=".62" stop-color="#d9b866"/><stop offset=".7" stop-color="#e8c983"/></linearGradient>
+        <linearGradient id="suelo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a6b45"/><stop offset="1" stop-color="#173322"/></linearGradient>
+        <radialGradient id="brillo" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <linearGradient id="velo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d1f15" stop-opacity=".92"/><stop offset=".45" stop-color="#0d1f15" stop-opacity=".55"/><stop offset=".7" stop-color="#0d1f15" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect width="1440" height="760" fill="url(#cielo)"/>
+      <circle cx="1210" cy="300" r="120" fill="#f3d58a" opacity=".18"/><circle cx="1210" cy="300" r="54" fill="#f6dc96" opacity=".85"/>
+      <!-- cordillera lejana con nevados -->
+      <path d="M0 470 L120 430 L210 450 L330 360 L420 410 L520 340 L600 300 L690 360 L780 330 L880 250 L960 300 L1050 270 L1150 330 L1250 290 L1340 340 L1440 310 L1440 520 L0 520Z" fill="#40604c"/>
+      <path d="M520 340 L600 300 L640 330 L610 326 L585 342 L560 334Z M880 250 L960 300 L930 296 L905 312 L880 296 L858 286Z M1050 270 L1100 300 L1078 298 L1060 312 L1040 296Z M1250 290 L1300 315 L1280 314 L1262 326 L1240 310Z" fill="#e9efe7"/>
+      <!-- cerros medios -->
+      <path d="M0 520 C160 470 280 500 420 470 C560 440 700 490 860 460 C1020 430 1160 480 1300 455 C1370 444 1410 450 1440 455 L1440 600 L0 600Z" fill="#2c4b37"/>
+      <!-- planicie de Maras -->
+      <path d="M0 580 C300 545 600 560 900 548 C1150 538 1320 548 1440 556 L1440 760 L0 760Z" fill="url(#suelo)"/>
+      <!-- chacras -->
+      <g opacity=".35" stroke="#a8c98f" stroke-width="1.2">
+        <path d="M60 600 L380 586 M40 618 L360 604 M20 636 L340 622" /><path d="M420 590 L640 582 M410 606 L630 598"/>
+      </g>
+      <g transform="translate(0,-44)">
+      <!-- anillos de Moray -->
+      <g class="anillos" fill="none" stroke="#9fd0a5" stroke-width="2">
+        <ellipse cx="980" cy="660" rx="300" ry="62"/><ellipse cx="980" cy="666" rx="238" ry="49"/><ellipse cx="980" cy="672" rx="178" ry="36"/><ellipse cx="980" cy="678" rx="118" ry="24"/><ellipse cx="980" cy="683" rx="60" ry="12"/>
+      </g>
+      <!-- tubérculos en primer plano -->
+      <g class="tub">
+        <ellipse cx="830" cy="712" rx="70" ry="13" fill="#0b1a10" opacity=".55"/><ellipse cx="985" cy="716" rx="46" ry="10" fill="#0b1a10" opacity=".55"/><ellipse cx="1100" cy="718" rx="40" ry="9" fill="#0b1a10" opacity=".55"/><ellipse cx="1200" cy="714" rx="48" ry="10" fill="#0b1a10" opacity=".55"/>
+        <g><ellipse cx="830" cy="664" rx="70" ry="54" fill="#6b3fa0"/><ellipse cx="830" cy="676" rx="64" ry="40" fill="#4a2873" opacity=".5"/><ellipse cx="830" cy="664" rx="70" ry="54" fill="url(#brillo)"/><g fill="#36195a"><ellipse cx="800" cy="648" rx="5" ry="3"/><ellipse cx="852" cy="640" rx="5" ry="3"/><ellipse cx="864" cy="676" rx="4" ry="3"/><ellipse cx="814" cy="690" rx="5" ry="3"/></g></g>
+        <g transform="rotate(-16 985 650)"><path d="M958 716 C946 664 954 610 985 586 C1016 610 1024 664 1012 716 C1002 728 968 728 958 716Z" fill="#d6336c"/><path d="M958 716 C946 664 954 610 985 586 C1016 610 1024 664 1012 716 C1002 728 968 728 958 716Z" fill="url(#brillo)"/><g stroke="#9c1f4c" stroke-width="2.5" fill="none" opacity=".7"><path d="M960 624 Q985 635 1010 624"/><path d="M954 656 Q985 669 1016 656"/><path d="M955 688 Q985 701 1015 688"/></g></g>
+        <g><ellipse cx="1100" cy="684" rx="40" ry="36" fill="#0a86a8"/><ellipse cx="1100" cy="692" rx="36" ry="26" fill="#066582" opacity=".5"/><ellipse cx="1100" cy="684" rx="40" ry="36" fill="url(#brillo)"/><ellipse cx="1087" cy="669" rx="11" ry="6" fill="#fff" opacity=".55"/></g>
+        <g><path d="M1170 628 C1170 606 1230 606 1232 630 C1234 656 1216 688 1200 714 C1184 688 1168 656 1170 628Z" fill="#d9730d"/><path d="M1170 628 C1170 606 1230 606 1232 630 C1234 656 1216 688 1200 714 C1184 688 1168 656 1170 628Z" fill="url(#brillo)"/><g fill="#8f4a06"><circle cx="1188" cy="640" r="3"/><circle cx="1214" cy="646" r="3"/><circle cx="1198" cy="670" r="3"/><circle cx="1207" cy="690" r="2.5"/></g></g>
+      </g>
+      </g>
+      <rect width="1440" height="760" fill="url(#velo)"/>
+    </svg>
+    <div class="ini-cont">
+      <p class="kicker" data-i18n="ini.kicker">CRIBA – UNSAAC · Moray, Cusco, Perú</p>
+      <h1 class="ini-h1" data-i18n="ini.h1">Conocer la diversidad real de los tubérculos andinos</h1>
+      <p class="lead" data-i18n="ini.lead"></p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="#explorar" data-i18n="ini.cta1">Entrar a la plataforma</a>
+        <a class="btn btn-ghost" href="#foto" data-i18n="ini.cta2">Identificar por foto</a>
+      </div>
+      <div id="cl-mini" class="cl-mini"></div>
+    </div>
+  </header>
+
+  <section class="cifras band">
+    <div><span class="big">100</span><span data-i18n="ini.c1">entradas del banco de germoplasma CRIBA – UNSAAC</span></div>
+    <div><span class="big">4</span><span data-i18n="ini.c2">especies de tubérculos andinos</span></div>
+    <div><span class="big">500</span><span data-i18n="ini.c3">plantas en evaluación</span></div>
+    <div><span class="big" data-i18n="ini.c4n">3543 m</span><span data-i18n="ini.c4">de altitud, en Moray (Maras, Cusco)</span></div>
+    </section>
+
+
+  <section class="band">
+    <div class="dos">
+      <div>
+        <h2 data-i18n="ini.prob.h">El problema</h2>
+        <p data-i18n="ini.prob.p1">Los bancos de germoplasma conservan cientos de entradas de tubérculos andinos, pero muchas no tienen datos de origen ni una caracterización completa.</p>
+        <p data-i18n="ini.prob.p2">Al mismo tiempo, las heladas y granizadas, cada vez más irregulares, ponen en riesgo las cosechas.</p>
+      </div>
+      <div>
+        <h2 data-i18n="ini.cal.h">Campaña 2026–2027</h2>
+        <ol id="calendario" class="cal"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <h2 data-i18n="ini.sol.h">La solución: tres módulos en una sola plataforma</h2>
+    <div class="mods-ini">
+      <a class="mod-link m-dest" href="#explorar">
+        <svg class="m-ilus" viewBox="0 0 120 150" aria-hidden="true"><g fill="none" stroke-width="2">
+          <g stroke="#e88a2e"><rect x="10" y="10" width="28" height="9" rx="2"/><rect x="46" y="10" width="28" height="9" rx="2"/><rect x="82" y="10" width="28" height="9" rx="2"/><rect x="10" y="23" width="28" height="9" rx="2" fill="#e88a2e"/><rect x="46" y="23" width="28" height="9" rx="2"/><rect x="82" y="23" width="28" height="9" rx="2" fill="#e88a2e"/></g>
+          <g stroke="#2fb9cc"><rect x="10" y="44" width="28" height="9" rx="2" fill="#2fb9cc"/><rect x="46" y="44" width="28" height="9" rx="2"/><rect x="82" y="44" width="28" height="9" rx="2"/><rect x="10" y="57" width="28" height="9" rx="2"/><rect x="46" y="57" width="28" height="9" rx="2" fill="#2fb9cc"/><rect x="82" y="57" width="28" height="9" rx="2"/></g>
+          <g stroke="#a27ce8"><rect x="10" y="78" width="28" height="9" rx="2"/><rect x="46" y="78" width="28" height="9" rx="2" fill="#a27ce8"/><rect x="82" y="78" width="28" height="9" rx="2"/><rect x="10" y="91" width="28" height="9" rx="2"/><rect x="46" y="91" width="28" height="9" rx="2"/><rect x="82" y="91" width="28" height="9" rx="2" fill="#a27ce8"/></g>
+          <g stroke="#ef6f9a"><rect x="10" y="112" width="28" height="9" rx="2" fill="#ef6f9a"/><rect x="46" y="112" width="28" height="9" rx="2"/><rect x="82" y="112" width="28" height="9" rx="2"/><rect x="10" y="125" width="28" height="9" rx="2"/><rect x="46" y="125" width="28" height="9" rx="2"/><rect x="82" y="125" width="28" height="9" rx="2" fill="#ef6f9a"/></g></g></svg>
+        <div class="m-txt"><span class="num-g">1</span><h3 data-i18n="ini.m1.h">Explorar biodiversidad</h3><p data-i18n="ini.m1.p"></p><span class="estado-ok" data-i18n="ini.m1.e">Disponible</span></div>
+      </a>
+      <a class="mod-link m-sec" href="#diversidad">
+        <svg class="m-ico" viewBox="0 0 64 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 44V30h10V44M16 30V18h18v26M34 18V8h20v36M44 8V26h10"/><circle cx="6" cy="44" r="2.4" fill="currentColor"/><circle cx="16" cy="44" r="2.4" fill="currentColor"/><circle cx="34" cy="44" r="2.4" fill="currentColor"/><circle cx="44" cy="44" r="2.4" fill="currentColor"/><circle cx="54" cy="44" r="2.4" fill="currentColor"/></g></svg>
+        <div class="m-txt"><span class="num-g">2</span><h3 data-i18n="ini.m2.h">Diversidad y siembra</h3><p data-i18n="ini.m2.p"></p><span class="estado-pr" data-i18n="ini.m2.e">Feb.–abr. 2027</span></div>
+      </a>
+      <a class="mod-link m-sec" href="#foto">
+        <svg class="m-ico" viewBox="0 0 64 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 14V6h8M52 6h8v8M60 34v8h-8M12 42H4v-8"/><ellipse cx="32" cy="24" rx="15" ry="11"/><circle cx="26" cy="21" r="1.6" fill="currentColor"/><circle cx="37" cy="27" r="1.6" fill="currentColor"/></g></svg>
+        <div class="m-txt"><span class="num-g">3</span><h3 data-i18n="ini.m3.h">Identificar por foto</h3><p data-i18n="ini.m3.p"></p><span class="estado-pr" data-i18n="ini.m3.e">Piloto feb. 2027</span></div>
+      </a>
+    </div>
+  </section>
+  <section class="band">
+    <div class="dos ubi">
+      <div>
+        <h2 data-i18n="ini.ubi.h">Dónde está el ensayo</h2>
+        <p data-i18n="ini.ubi.p"></p>
+        <p class="ubi-links">
+          <a class="btn btn-sec" href="https://www.openstreetmap.org/?mlat=-13.33250&amp;mlon=-72.19587#map=17/-13.33250/-72.19587" target="_blank" rel="noopener" data-i18n="ubi.osm">Ver en OpenStreetMap</a>
+          <a class="btn btn-sec" href="https://www.google.com/maps?q=-13.33250,-72.19587" target="_blank" rel="noopener" data-i18n="ubi.gmaps">Ver en Google Maps</a>
+        </p>
+      </div>
+      <dl class="ficha-ubi">
+        <dt data-i18n="ubi.region">Región</dt><dd>Cusco</dd>
+        <dt data-i18n="ubi.prov">Provincia</dt><dd>Urubamba</dd>
+        <dt data-i18n="ubi.dist">Distrito</dt><dd>Maras</dd>
+        <dt data-i18n="ubi.sector">Sector</dt><dd data-i18n="ubi.sector.v"></dd>
+        <dt data-i18n="ubi.lat">Latitud</dt><dd data-i18n="ubi.lat.v"></dd>
+        <dt data-i18n="ubi.lon">Longitud</dt><dd data-i18n="ubi.lon.v"></dd>
+        <dt data-i18n="ubi.utm">Coordenadas UTM</dt><dd data-i18n="ubi.utm.v"></dd>
+        <dt data-i18n="ubi.alt">Altitud</dt><dd data-i18n="ubi.alt.v"></dd>
+        <dt data-i18n="ubi.cuenca">Cuenca</dt><dd data-i18n="ubi.cuenca.v"></dd>
+        <dt data-i18n="ubi.zona">Zona de vida</dt><dd data-i18n="ubi.zona.v"></dd>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<!-- ===================== 1. EXPLORAR ===================== -->
+<div id="v-explorar" class="vista" hidden>
+  <header class="hero band">
+    <div class="hero-text">
+      <p class="kicker">AndeanBio-AI · CRIBA – UNSAAC</p>
+      <h1 data-i18n="exp.h1">Ensayo Moray 2026–2027</h1>
+      <p class="lead" data-i18n="exp.lead"></p>
+      <div class="stats">
+        <div><span class="big" id="st-dds">–</span><span class="lbl" data-i18n="st.dds">días después de la siembra</span></div>
+        <div><span class="big" id="st-emerg">–</span><span class="lbl" data-i18n="st.emerg">entradas con emergencia registrada</span></div>
+        <div><span class="big" id="st-avance">–</span><span class="lbl" data-i18n="st.avance">avance total de la evaluación</span></div>
+      </div>
+      <p class="etapa"><span data-i18n="st.etapa">Etapa referencial:</span> <strong id="st-etapa">–</strong><br><span id="st-ultima"></span></p>
+      <div class="hero-actions">
+        <button type="button" id="btn-demo" class="btn btn-light" aria-pressed="false">Ver con datos de demostración</button>
+        <label class="btn btn-ghost" for="file-csv" data-i18n="btn.csv">Cargar mi CSV</label>
+        <input type="file" id="file-csv" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </div>
+    </div>
+    <figure class="hero-fig">
+      <div class="fig" id="moray-fig"><svg id="moray" role="img" data-i18n-aria="map.aria" aria-label="Croquis de campo"></svg></div>
+      <figcaption><span data-i18n-html="map.cap"></span><span class="ley"><span><i style="background:#e88a2e"></i><b data-esp="Mashua">Mashua</b></span><span><i style="background:#2fb9cc"></i><b data-esp="Olluco">Olluco</b></span><span><i style="background:#a27ce8"></i><b data-esp="Papa nativa">Papa nativa</b></span><span><i style="background:#ef6f9a"></i><b data-esp="Oca">Oca</b></span></span></figcaption>
+    </figure>
+  </header>
+
+  <div id="aviso" class="aviso" hidden></div>
+
+  <nav class="subnav scroll" data-i18n-aria="sub.aria" aria-label="Secciones del ensayo">
+    <a href="#avance" data-i18n="sub.avance">Avance</a><a href="#plan" data-i18n="sub.plan">Plan de evaluación</a><a href="#especies" data-i18n="sub.especies">Por especie</a><a href="#catalogo" data-i18n="sub.catalogo">Catálogo</a><a href="#datos" data-i18n="sub.datos">Actualizar datos</a>
+  </nav>
+
+  <main>
+    <section id="avance" class="band">
+      <h2 data-i18n="av.h">Dónde está el cultivo hoy</h2>
+      <p class="sub" data-i18n="av.sub"></p>
+      <p class="tl-nota" data-i18n="av.nota"></p>
+      <div id="timeline" class="timeline"></div>
+      <h3 data-i18n="av.prog">Avance de la evaluación por variable</h3>
+      <div id="progreso" class="progreso"></div>
+    </section>
+
+    <section id="plan" class="band alt">
+      <h2 data-i18n="plan.h">Plan de evaluación</h2>
+      <p class="sub" data-i18n="plan.sub"></p>
+      <ol id="plan-etapas" class="plan"></ol>
+      <h3 data-i18n="plan.tabla">Variables de evaluación</h3>
+      <div class="scroll"><table id="tabla-plan" class="tplan"><thead><tr><th data-i18n="th.obj">Objetivo</th><th data-i18n="th.var">Variable</th><th data-i18n="th.uni">Unidad</th><th data-i18n="th.cuando">Cuándo</th><th data-i18n="th.como">Cómo se mide</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section id="especies" class="band">
+      <h2 data-i18n="esp.h">Comparación entre especies</h2>
+      <div class="controls">
+        <label for="sel-var" data-i18n="esp.var">Variable</label>
+        <select id="sel-var"></select>
+      </div>
+      <div id="comparacion" class="comparacion"></div>
+    </section>
+
+    <section id="catalogo" class="band alt">
+      <h2 data-i18n="cat.h">Catálogo de las 100 entradas</h2>
+      <div class="controls">
+        <input type="search" id="q" data-i18n-ph="cat.q" data-i18n-aria="cat.q.aria" placeholder="Buscar código" aria-label="Buscar por código">
+        <select id="f-especie" data-i18n-aria="f.especie.aria" aria-label="Especie">
+          <option value="" data-i18n="f.todas">Todas las especies</option>
+          <option value="Mashua" data-esp="Mashua">Mashua</option><option value="Olluco" data-esp="Olluco">Olluco</option><option value="Papa nativa" data-esp="Papa nativa">Papa nativa</option><option value="Oca" data-esp="Oca">Oca</option>
+        </select>
+        <select id="f-estado" data-i18n-aria="f.estado.aria" aria-label="Estado">
+          <option value="" data-i18n="f.todos">Todos los estados</option>
+          <option value="con" data-i18n="f.con">Con datos</option>
+          <option value="sin" data-i18n="f.sin">Pendientes</option>
+          <option value="precoz" data-i18n="f.precoz">Precoces de su especie</option>
+        </select>
+        <select id="f-orden" data-i18n-aria="f.orden.aria" aria-label="Ordenar">
+          <option value="codigo" data-i18n="o.campo">Orden de campo (croquis)</option>
+          <option value="rendimiento_tha" data-i18n="o.rend">Mayor rendimiento</option>
+          <option value="dds_madurez" data-i18n="o.mad">Más precoz</option>
+          <option value="pct_emergencia" data-i18n="o.pct">Mayor % de emergencia</option>
+        </select>
+      </div>
+      <p class="sub" id="conteo"></p>
+      <div id="grid" class="grid"></div>
+    </section>
+
+    <section id="datos" class="band">
+      <h2 data-i18n="datos.h">Cómo actualizar los datos</h2>
+      <ol class="pasos">
+        <li data-i18n-html="datos.p1"></li><li data-i18n-html="datos.p2"></li><li data-i18n-html="datos.p3"></li><li data-i18n-html="datos.p4"></li>
+      </ol>
+      <p><a href="datos/registro_campo.xlsx" data-i18n="datos.link">Descargar la plantilla de Excel (registro_campo.xlsx)</a></p>
+      <details>
+        <summary data-i18n="datos.sum">Encabezados de la plantilla y su objetivo en la matriz</summary>
+        <div class="scroll"><table id="tabla-cols"><thead><tr><th data-i18n="th.col">Columna</th><th data-i18n="th.var">Variable</th><th data-i18n="th.uni">Unidad</th><th data-i18n="th.obj">Objetivo</th></tr></thead><tbody></tbody></table></div>
+      </details>
+    </section>
+  </main>
+</div>
+
+<!-- ===================== 2. DIVERSIDAD Y SIEMBRA ===================== -->
+<div id="v-diversidad" class="vista" hidden>
+  <header class="band mod-head">
+    <div>
+      <span class="estado-mod" data-i18n="div.estado">En construcción · febrero–abril 2027</span>
+      <h1 data-i18n="div.h1">Diversidad y siembra</h1>
+      <p class="lead2" data-i18n="div.lead"></p>
+    </div>
+    <svg class="head-ilus" viewBox="0 0 260 180" aria-hidden="true"><g fill="none" stroke-width="3" stroke-linecap="round">
+      <path d="M20 150V112h24v38M32 112V80h44v70M76 80V54h60v96M106 54V30h104v120M180 30v54h30v66M180 84h-20v66" stroke="#9fd0a5"/>
+      <g fill="#163021" stroke-width="3"><circle cx="20" cy="150" r="6" stroke="#e88a2e"/><circle cx="44" cy="150" r="6" stroke="#e88a2e"/><circle cx="76" cy="150" r="6" stroke="#2fb9cc"/><circle cx="136" cy="150" r="6" stroke="#2fb9cc"/><circle cx="160" cy="150" r="6" stroke="#a27ce8"/><circle cx="210" cy="150" r="6" stroke="#ef6f9a"/></g>
+      <path d="M150 160h70" stroke="#f3c969" stroke-dasharray="5 5"/></g></svg>
+  </header>
+  <section class="band" id="similitud">
+    <h2 data-i18n="sim.h">Diversidad real: ¿qué entradas se parecen?</h2>
+    <p class="sub" data-i18n="sim.sub"></p>
+    <p id="sim-aviso" class="aviso-in" hidden></p>
+    <div class="controls">
+      <label for="sim-esp" data-i18n="sim.esp">Especie</label>
+      <select id="sim-esp">
+        <option value="Mashua" data-esp="Mashua">Mashua</option><option value="Olluco" data-esp="Olluco">Olluco</option><option value="Papa nativa" data-esp="Papa nativa" selected>Papa nativa</option><option value="Oca" data-esp="Oca">Oca</option>
+      </select>
+      <label for="sim-umbral" data-i18n="sim.umbral">Umbral de similitud</label>
+      <input type="range" id="sim-umbral" min="0.02" max="0.40" step="0.01" value="0.10">
+      <output id="sim-umbral-v" for="sim-umbral">0,10</output>
+    </div>
+    <div id="sim-res" class="sim-res"></div>
+    <div class="fig fig-dendro" id="dendro-fig"><svg id="dendro" role="img" aria-label="Dendrograma"></svg></div>
+    <div id="sim-vacio"></div>
+    <h3 data-i18n="sim.pares.h">Parejas muy parecidas (posibles duplicados)</h3>
+    <div id="sim-pares" class="sim-pares"></div>
+    <p class="sub" data-i18n="sim.nota"></p>
+  </section>
+
+  <section class="band alt" id="precocidad">
+    <h2 data-i18n="prec.h">Precocidad dentro de cada especie</h2>
+    <p class="sub" data-i18n="prec.sub"></p>
+    <div id="prec" class="prec"></div>
+  </section>
+
+  <section class="band" id="clima">
+    <h2 data-i18n="cl.h">Clima en Moray</h2>
+    <p class="sub" data-i18n="cl.sub"></p>
+    <div id="cl-ahora" class="cl-ahora"></div>
+    <h3 data-i18n="cl.pron.h">Pronóstico de 7 días</h3>
+    <div class="fig fig-cl"><svg id="cl-pron" role="img" aria-label="Pronóstico de 7 días"></svg></div>
+    <p class="sub" data-i18n="cl.pron.nota"></p>
+    <div id="cl-alertas" class="cl-alertas"></div>
+    <p class="fuente" data-i18n="cl.fuente"></p>
+    <h3 data-i18n="cl.med.h">Medido en la parcela</h3>
+    <p class="sub" data-i18n="cl.med.sub"></p>
+    <div id="cl-med-res"></div>
+    <div class="fig fig-cl" id="cl-med-fig"><svg id="cl-med" role="img" aria-label="Temperatura medida en la parcela"></svg></div>
+    <details>
+      <summary data-i18n="cl.med.como">Cómo cargar los datos del registrador</summary>
+      <ol class="pasos"><li data-i18n-html="cl.med.p1"></li><li data-i18n-html="cl.med.p2"></li><li data-i18n-html="cl.med.p3"></li></ol>
+      <label class="btn btn-sec" for="file-clima" data-i18n="cl.med.btn">Cargar CSV del registrador</label>
+      <input type="file" id="file-clima" accept=".csv,text/csv" hidden>
+    </details>
+  </section>
+  <section class="band alt">
+    <h3 data-i18n="div.prep.h">Datos listos para el análisis de similitud</h3>
+    <p class="sub" data-i18n="div.prep.sub"></p>
+    <div id="prep" class="progreso"></div>
+    <p class="futuro" data-i18n-html="div.futuro"></p>
+  </section>
+</div>
+
+<!-- ===================== 3. IDENTIFICAR POR FOTO ===================== -->
+<div id="v-foto" class="vista" hidden>
+  <header class="band mod-head">
+    <div>
+      <span class="estado-mod" data-i18n="foto.estado">En construcción</span>
+      <h1 data-i18n="foto.h1">Identificar por foto</h1>
+      <p class="lead2" data-i18n="foto.lead"></p>
+    </div>
+    <svg class="head-ilus" viewBox="0 0 260 180" aria-hidden="true">
+      <rect x="70" y="20" width="120" height="150" rx="16" fill="#0f2418" stroke="#9fd0a5" stroke-width="3"/>
+      <rect x="82" y="36" width="96" height="104" rx="6" fill="#f4f4f1"/>
+      <ellipse cx="130" cy="90" rx="30" ry="22" fill="#6b3fa0"/><ellipse cx="122" cy="82" rx="9" ry="5" fill="#fff" opacity=".45"/>
+      <g fill="none" stroke="#e88a2e" stroke-width="3" stroke-linecap="round"><path d="M92 50v-8h8M160 42h8v8M168 128v8h-8M100 136h-8v-8"/></g>
+      <g font-family="Source Sans 3, sans-serif" font-size="12" font-weight="700"><rect x="190" y="52" width="66" height="22" rx="11" fill="#f3c969"/><text x="223" y="67" text-anchor="middle" fill="#2b2105">91 %</text></g>
+      <circle cx="130" cy="156" r="7" fill="none" stroke="#9fd0a5" stroke-width="2.5"/>
+    </svg>
+  </header>
+  <section class="band" id="analizador">
+    <h2 data-i18n="an.h">Analiza una foto ahora</h2>
+    <p class="sub" data-i18n="an.sub"></p>
+    <div class="an-grid">
+      <div>
+        <div class="controls">
+          <label class="btn btn-prim" for="an-file" data-i18n="an.subir">Tomar o subir foto</label>
+          <input type="file" id="an-file" accept="image/*" capture="environment" hidden>
+          <label for="an-cm" data-i18n="an.cm">Distancia en la regla (cm)</label>
+          <input type="number" id="an-cm" value="5" min="0.5" step="0.5" inputmode="decimal">
+          <button type="button" class="btn btn-sec" id="an-escala" data-i18n="an.escala">Marcar escala</button>
+        </div>
+        <div class="an-lienzo"><canvas id="an-canvas" hidden></canvas><p id="an-vacio" class="vacio" data-i18n="an.vacio"></p></div>
+        <p class="sub" id="an-estado" data-i18n="an.escala.ayuda"></p>
+      </div>
+      <div>
+        <div id="an-res" class="an-res"></div>
+        <div id="an-modelo" class="an-modelo"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="foto-grid">
+      <figure class="caja-fig">
+        <svg viewBox="0 0 420 300" role="img" data-i18n-aria="foto.fig.aria" aria-label="Caja de fotos">
+          <rect x="20" y="40" width="380" height="240" rx="10" fill="#2a2f2b"/>
+          <rect x="40" y="60" width="340" height="200" rx="6" fill="#f4f4f1"/>
+          <rect x="60" y="48" width="300" height="8" rx="4" fill="#fff6c9"/>
+          <ellipse cx="150" cy="150" rx="52" ry="34" fill="#6b3fa0"/><ellipse cx="138" cy="140" rx="16" ry="8" fill="#ffffff33"/>
+          <ellipse cx="262" cy="150" rx="22" ry="48" transform="rotate(25 262 150)" fill="#d6336c"/>
+          <rect x="60" y="222" width="300" height="16" fill="#fff" stroke="#888"/>
+          <g stroke="#555"><line x1="75" y1="222" x2="75" y2="228"/><line x1="90" y1="222" x2="90" y2="232"/><line x1="105" y1="222" x2="105" y2="228"/><line x1="120" y1="222" x2="120" y2="232"/><line x1="135" y1="222" x2="135" y2="228"/><line x1="150" y1="222" x2="150" y2="232"/><line x1="165" y1="222" x2="165" y2="228"/><line x1="180" y1="222" x2="180" y2="232"/><line x1="195" y1="222" x2="195" y2="228"/><line x1="210" y1="222" x2="210" y2="232"/><line x1="225" y1="222" x2="225" y2="228"/><line x1="240" y1="222" x2="240" y2="232"/><line x1="255" y1="222" x2="255" y2="228"/><line x1="270" y1="222" x2="270" y2="232"/><line x1="285" y1="222" x2="285" y2="228"/><line x1="300" y1="222" x2="300" y2="232"/><line x1="315" y1="222" x2="315" y2="228"/><line x1="330" y1="222" x2="330" y2="232"/><line x1="345" y1="222" x2="345" y2="228"/></g>
+          <rect x="300" y="72" width="64" height="40" fill="#fff" stroke="#999"/>
+          <rect x="304" y="76" width="12" height="16" fill="#c0392b"/><rect x="318" y="76" width="12" height="16" fill="#27ae60"/><rect x="332" y="76" width="12" height="16" fill="#2c6fbb"/><rect x="346" y="76" width="14" height="16" fill="#f1c40f"/>
+          <rect x="304" y="94" width="12" height="14" fill="#ffffff" stroke="#ccc"/><rect x="318" y="94" width="12" height="14" fill="#999"/><rect x="332" y="94" width="12" height="14" fill="#555"/><rect x="346" y="94" width="14" height="14" fill="#111"/>
+        </svg>
+        <figcaption data-i18n="foto.fig"></figcaption>
+      </figure>
+      <div>
+        <h2 data-i18n="foto.como">Cómo funcionará</h2>
+        <ol class="pasos-n">
+          <li data-i18n-html="foto.s1"></li><li data-i18n-html="foto.s2"></li><li data-i18n-html="foto.s3"></li><li data-i18n-html="foto.s4"></li>
+        </ol>
+      </div>
+    </div>
+    <div class="dos">
+      <div><h3 data-i18n="foto.meta.h">Meta de precisión</h3><p data-i18n="foto.meta.p"></p></div>
+      <div><h3 data-i18n="foto.prot.h">Protocolo de fotos</h3>
+        <ul class="lista"><li data-i18n-html="foto.p1"></li><li data-i18n-html="foto.p2"></li><li data-i18n-html="foto.p3"></li><li data-i18n-html="foto.p4"></li><li data-i18n-html="foto.p5"></li></ul></div>
+    </div>
+    <p class="futuro" data-i18n-html="foto.futuro"></p>
+  </section>
+</div>
+
+<!-- ===================== FOTOS Y VIDEOS ===================== -->
+<div id="v-galeria" class="vista" hidden>
+  <header class="band mod-head">
+    <div>
+      <span class="estado-mod" data-i18n="gal.estado">Bitácora visual del ensayo</span>
+      <h1 data-i18n="gal.h1">Fotos y videos</h1>
+      <p class="lead2" data-i18n="gal.lead"></p>
+    </div>
+    <svg class="head-ilus" viewBox="0 0 260 180" aria-hidden="true">
+      <rect x="18" y="34" width="224" height="118" rx="10" fill="#0f2418" stroke="#9fd0a5" stroke-width="3"/>
+      <g fill="#9fd0a5"><rect x="30" y="42" width="10" height="8" rx="2"/><rect x="52" y="42" width="10" height="8" rx="2"/><rect x="74" y="42" width="10" height="8" rx="2"/><rect x="96" y="42" width="10" height="8" rx="2"/><rect x="118" y="42" width="10" height="8" rx="2"/><rect x="140" y="42" width="10" height="8" rx="2"/><rect x="162" y="42" width="10" height="8" rx="2"/><rect x="184" y="42" width="10" height="8" rx="2"/><rect x="206" y="42" width="10" height="8" rx="2"/><rect x="30" y="136" width="10" height="8" rx="2"/><rect x="52" y="136" width="10" height="8" rx="2"/><rect x="74" y="136" width="10" height="8" rx="2"/><rect x="96" y="136" width="10" height="8" rx="2"/><rect x="118" y="136" width="10" height="8" rx="2"/><rect x="140" y="136" width="10" height="8" rx="2"/><rect x="162" y="136" width="10" height="8" rx="2"/><rect x="184" y="136" width="10" height="8" rx="2"/><rect x="206" y="136" width="10" height="8" rx="2"/></g>
+      <rect x="30" y="58" width="62" height="70" rx="4" fill="#2d5a3a"/><path d="M61 120v-26M61 100c-10-2-15-10-15-18 9 1 15 8 15 18zM61 96c8-3 13-10 13-18-8 2-13 9-13 18z" fill="#7fd19a" stroke="#7fd19a" stroke-width="2"/>
+      <rect x="99" y="58" width="62" height="70" rx="4" fill="#2d5a3a"/><circle cx="130" cy="84" r="9" fill="#d6336c"/><circle cx="130" cy="84" r="3" fill="#f3c969"/><path d="M130 93v28" stroke="#7fd19a" stroke-width="3"/>
+      <rect x="168" y="58" width="62" height="70" rx="4" fill="#2d5a3a"/><ellipse cx="199" cy="96" rx="20" ry="14" fill="#6b3fa0"/><ellipse cx="193" cy="91" rx="6" ry="3" fill="#fff" opacity=".45"/>
+      <g font-family="Source Sans 3, sans-serif" font-size="11" font-weight="700" fill="#2b2105"><rect x="34" y="12" width="56" height="18" rx="9" fill="#f3c969"/><text x="62" y="25" text-anchor="middle">22 dds</text><rect x="103" y="12" width="56" height="18" rx="9" fill="#f3c969"/><text x="131" y="25" text-anchor="middle">90 dds</text><rect x="172" y="12" width="60" height="18" rx="9" fill="#f3c969"/><text x="202" y="25" text-anchor="middle">205 dds</text></g>
+    </svg>
+  </header>
+
+  <section class="band" id="galeria">
+    <h2 data-i18n="gal.h">Bitácora del ensayo</h2>
+    <p class="sub" data-i18n="gal.sub"></p>
+    <div class="controls">
+      <select id="gal-esp" data-i18n-aria="gal.f.esp" aria-label="Especie"></select>
+      <select id="gal-ent" data-i18n-aria="gal.f.ent" aria-label="Entrada"></select>
+      <select id="gal-etapa" data-i18n-aria="gal.f.etapa" aria-label="Etapa"></select>
+      <button type="button" class="btn btn-sec" id="gal-recargar" data-i18n="gal.recargar">Actualizar</button>
+    </div>
+    <p class="sub" id="gal-estado" aria-live="polite"></p>
+    <div id="gal-lista" class="gal-lista"></div>
+  </section>
+
+  <section class="band alt" id="subir-fotos">
+    <h2 data-i18n="gp.h">Sube tus fotos y videos</h2>
+    <p class="sub" data-i18n="gp.sub"></p>
+    <ol class="pasos-n gp-pasos">
+      <li data-i18n-html="gp.s1"></li>
+      <li data-i18n-html="gp.s2"></li>
+      <li data-i18n-html="gp.s3"></li>
+    </ol>
+    <div class="gp-tool">
+      <div class="controls">
+        <label class="btn btn-prim" for="gp-file" data-i18n="gp.elegir">Elegir fotos y videos</label>
+        <input type="file" id="gp-file" accept="image/*,video/*" multiple hidden>
+        <label class="gp-campo"><span data-i18n="gp.fecha">Fecha de la visita</span><input type="date" id="gp-fecha"></label>
+        <label class="gp-campo"><span data-i18n="gp.etapa">Etapa</span><select id="gp-etapa"></select></label>
+        <label class="gp-campo"><span data-i18n="gp.cod">Entrada</span><select id="gp-cod"></select></label>
+        <label class="gp-check"><input type="checkbox" id="gp-qr" checked> <span data-i18n="gp.qr">Reconocer las etiquetas QR</span></label>
+      </div>
+      <p class="sub" id="gp-estado" aria-live="polite" data-i18n="gp.vacio"></p>
+      <div id="gp-lista" class="gp-lista"></div>
+      <div class="controls">
+        <button type="button" class="btn btn-prim" id="gp-descargar" disabled data-i18n="gp.descargar">Descargar las fotos listas</button>
+        <a class="btn btn-sec" id="gp-github" href="https://github.com/jwilliansU/andeanbio/upload/main/fotos" target="_blank" rel="noopener" data-i18n="gp.github">Abrir la carpeta «fotos» en GitHub</a>
+        <button type="button" class="btn btn-sec" id="gp-limpiar" hidden data-i18n="gp.limpiar">Empezar de nuevo</button>
+      </div>
+    </div>
+    <div class="dos">
+      <div><h3 data-i18n="gp.vid.h">Videos</h3><p data-i18n-html="gp.vid.p"></p></div>
+      <div><h3 data-i18n="gp.con.h">Consejos en el campo</h3>
+        <ul class="lista"><li data-i18n-html="gp.c1"></li><li data-i18n-html="gp.c2"></li><li data-i18n-html="gp.c3"></li><li data-i18n-html="gp.c4"></li></ul></div>
+    </div>
+  </section>
+</div>
+
+<footer class="pie band">
+  <div class="pie-grid">
+    <div><p class="pie-marca">AndeanBio-AI</p><p data-i18n="pie.desc"></p></div>
+    <nav class="pie-nav" data-i18n-aria="nav.aria" aria-label="Secciones de AndeanBio-AI">
+      <a href="#inicio" data-i18n="nav.inicio">Inicio</a><a href="#explorar" data-i18n="nav.explorar">Explorar biodiversidad</a><a href="#diversidad" data-i18n="nav.diversidad">Diversidad y siembra</a><a href="#foto" data-i18n="nav.foto">Identificar por foto</a><a href="#galeria" data-i18n="nav.galeria">Fotos y videos</a>
+    </nav>
+    <p data-i18n="pie.datos"></p>
+  </div>
+  <p class="pie-leg" data-i18n="foot"></p>
+</footer>
+
+<dialog id="ficha" aria-labelledby="ficha-titulo">
+  <div class="ficha-head">
+    <div><p class="kicker" id="ficha-especie"></p><h2 id="ficha-titulo"></h2></div>
+    <button type="button" class="cerrar" id="ficha-cerrar" data-i18n-aria="ficha.cerrar" aria-label="Cerrar ficha">✕</button>
+  </div>
+  <div id="ficha-body"></div>
+</dialog>
+
+<dialog id="visor" class="visor" aria-labelledby="visor-titulo">
+  <div class="ficha-head">
+    <div><p class="kicker" id="visor-meta"></p><h2 id="visor-titulo"></h2></div>
+    <button type="button" class="cerrar" id="visor-cerrar" data-i18n-aria="ficha.cerrar" aria-label="Cerrar">✕</button>
+  </div>
+  <div id="visor-medio" class="visor-medio"></div>
+  <div class="visor-nav">
+    <button type="button" class="btn btn-sec" id="visor-ant" data-i18n="gal.ant">Anterior</button>
+    <span id="visor-pos" class="sub"></span>
+    <button type="button" class="btn btn-sec" id="visor-sig" data-i18n="gal.sig">Siguiente</button>
+  </div>
+</dialog>
+
+<div id="tip" class="tip" hidden></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

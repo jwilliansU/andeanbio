@@ -68,3 +68,20 @@ Publicada en GitHub Pages, la página se puede instalar en el celular («Instala
 
 - Ya funciona en la plataforma: detecta el tubérculo en una foto con fondo claro y mide largo, ancho, relación largo/ancho, área y color (con escala marcada sobre la regla). Todo se procesa en el navegador.
 - Identificación de la entrada: entrena el modelo con `herramientas/entrenar_identificador.ipynb` en Google Colab y sube `model.json`, los `.bin` y `etiquetas.json` a una carpeta `modelo/` del repositorio. La plataforma lo detecta sola y muestra las 3 entradas más probables.
+
+## Registro de campo (papel → Excel → plataforma)
+
+1. Imprime `hojas_de_campo_Moray.pdf` y anota en cada visita (mismo orden que el croquis).
+2. Pasa los datos a `datos/registro_campo.xlsx` (solo celdas amarillas). Emergencia, Floración y Madurez: fecha de cada visita en la fila 2 y número de plantas (0–5) por surco.
+3. Sube el Excel a la carpeta `datos` del repositorio (Add file → Upload files → Commit changes).
+4. La plataforma calcula sola: días y % de emergencia (≥ 3 de 5 plantas), inicio (≥ 1) y plena floración (≥ 3), madurez (≥ 3), altura promedio, tubérculos y peso por planta y rendimiento (densidad 31 250 plantas/ha).
+
+`xlsx.full.min.js` es la biblioteca SheetJS (licencia Apache-2.0, ver `LICENSE-xlsx.txt`) que permite leer el Excel en el navegador, también sin internet.
+
+**Importante:** como el repositorio es público, el archivo `registro_campo.xlsx` también lo es. Consulta con tu asesor y con el CRIBA – UNSAAC qué datos pueden publicarse antes de la sustentación.
+
+## Fotos y videos
+- Las fotos y videos cortos van en la carpeta `fotos/` con el nombre `CÓDIGO_AAAA-MM-DD_etapa_NN.jpg` (por ejemplo `CRIBA-P07_2026-12-09_emergencia_01.jpg`, o `GENERAL_...` para toda la parcela).
+- La pestaña **Fotos y videos** prepara las fotos (las achica, lee la etiqueta QR y las renombra) y las muestra por fecha, etapa y entrada. Las fotos también aparecen en la ficha de cada entrada.
+- Los videos largos van a YouTube («No listado») y su enlace en la hoja **Videos** de `datos/registro_campo.xlsx`.
+- `jsQR.js` (Apache-2.0, ver `LICENSE-jsqr.txt`) lee los QR en navegadores que no traen lector propio.
