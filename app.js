@@ -113,6 +113,7 @@
     if (filas.length) render();
     if (typeof renderClima === "function" && $("cl-mini")) renderClima();
     if ($("gal-lista")) { renderGaleria(); renderPreparar(); }
+    if ($("rg-lista")) renderRegistro();
     if (typeof renderAnalisis === "function") { renderAnalisis(); if (modeloEstado !== "sin-revisar") renderModelo(null); }
   }
 
@@ -229,15 +230,17 @@
     let ultima = null;
     const marcar = (ms) => { if (ms !== null && (ultima === null || ms > ultima)) ultima = ms; };
     // Hojas en grilla: fila 2 = fechas de visita, desde la fila 3 = número de plantas (0–5)
+    const previo = {};
     const grilla = (nombre, fn) => {
       const R = hoja(nombre); if (!R || R.length < 3) return;
+      const pv = (previo[nombre] = {});
       const fechas = (R[1] || []).map((v, j) => (j >= 5 ? diaUTC(v) : null));
       R.slice(2).forEach((fila) => {
         const cod = String(fila[0] || "").trim().toUpperCase(); if (!/^CRIBA-[MUPO]\d{2}$/.test(cod)) return;
         const vis = [];
         fila.forEach((v, j) => { const x = num(v); if (j >= 5 && fechas[j] !== null && x !== null) { vis.push([fechas[j], x]); marcar(fechas[j]); } });
         vis.sort((p, q) => p[0] - q[0]);
-        if (vis.length) fn(reg(cod), vis);
+        if (vis.length) { const u = vis[vis.length - 1]; pv[cod] = [new Date(u[0]).toISOString().slice(0, 10), u[1]]; fn(reg(cod), vis); }
       });
     };
     const primera = (vis, umbral) => { const v = vis.find(([, x]) => x >= umbral); return v ? dds(v[0]) : null; };
@@ -273,7 +276,7 @@
       const d = diaUTC(f[0]), cod = String(f[1] || "").trim().toUpperCase(), et = sinTilde(f[2]);
       videos.push({ enlace, fecha: d === null ? null : fechaISO(d), codigo: /^CRIBA-[MUPO]\d{2}$/.test(cod) ? cod : "GENERAL", etapa: ETAPAS.includes(et) ? et : "otro", desc: vacio(f[4]) ? "" : String(f[4]).trim() });
     });
-    return { datos: out, ultima, siembra, videos };
+    return { datos: out, ultima, siembra, videos, previo };
   }
   function aplicarRegistro(res) {
     let n = 0;
@@ -291,7 +294,9 @@
       await cargarXLSX();
       const res = procesarRegistro(await r.arrayBuffer());
       videosExcel = (res.videos || []).map(videoDeExcel);
+      if (!rgBase) previo = res.previo || {};
       if ($("gal-lista")) { renderGaleria(); refrescarFichaFotos(); }
+      if ($("rg-lista") && !$("v-registrar").hidden) renderRegistro();
       if (modo === "real") { aplicarRegistro(res); render(); }
     } catch (e) { /* sin registro todavía */ }
   }
@@ -555,7 +560,7 @@
   roMapa.observe(svg);
 
   // ---------- Vistas (menú) y enlaces de los QR ----------
-  const VISTAS = ["inicio", "explorar", "diversidad", "foto", "galeria"];
+  const VISTAS = ["inicio", "explorar", "diversidad", "foto", "galeria", "registrar"];
   let pendiente = null;
   function abrirPendiente() {
     if (!pendiente || !filas.length) return;
@@ -574,6 +579,7 @@
     if (h === "clima-ver") requestAnimationFrame(() => $("clima").scrollIntoView());
     if (v === "foto") revisarModelo();
     if (v !== "explorar" && $("ficha").open) $("ficha").close();
+    if (v === "registrar") renderRegistro();
     if (v === "galeria") { cargarGaleria(); if (h === "subir-fotos") requestAnimationFrame(() => $("subir-fotos").scrollIntoView()); }
     abrirPendiente();
   }
@@ -1547,6 +1553,207 @@
     }
     gpOcupado = false; renderPreparar();
     $("gp-estado").textContent = t("gp.hecho", { n: lista.length, mb: mb(despues), mb0: mb(antes) });
+  });
+
+  // ---------- Registrar visita desde el celular (se guarda en el dispositivo y se exporta al Excel) ----------
+  const RG_CLAVE = "andeanbio-registro-v1";
+  const RG_TIPOS = [
+    { k: "emergencia", hoja: "Emergencia", forma: "conteo" },
+    { k: "floracion", hoja: "Floración", forma: "conteo" },
+    { k: "madurez", hoja: "Madurez", forma: "conteo" },
+    { k: "tuberizacion", hoja: "Tuberización", forma: "marca" },
+    { k: "altura", hoja: "Altura", forma: "altura" },
+    { k: "cosecha", hoja: "Cosecha", forma: "cosecha" },
+    { k: "morfologia", hoja: "Morfología", forma: "morfo" },
+  ];
+  const MORFO = ["habito_planta", "color_flor_rhs", "forma_tuberculo", "color_piel_rhs", "color_pulpa_rhs", "observaciones"];
+  const CODIGOS = Object.keys(POSICION);
+  let rg = { visitas: {}, exportado: {} }, rgBase = null, rgBaseNombre = "", previo = {};
+  try { const g = JSON.parse(localStorage.getItem(RG_CLAVE) || "null"); if (g && g.visitas) rg = g; } catch (e) { /* sin almacenamiento */ }
+  const rgGuardar = () => { try { localStorage.setItem(RG_CLAVE, JSON.stringify(rg)); } catch (e) { $("rg-estado").textContent = t("rg.nosave"); } };
+  const rgTipo = () => RG_TIPOS.find((x) => x.k === $("rg-tipo").value) || RG_TIPOS[0];
+  const rgClave = () => `${rgTipo().k}|${$("rg-fecha").value || hoyLima()}`;
+  const rgDatos = (crear) => { const k = rgClave(); if (!rg.visitas[k] && crear) rg.visitas[k] = {}; return rg.visitas[k] || {}; };
+  const tieneValor = (v) => v !== undefined && v !== null && !(Array.isArray(v) && v.every((x) => x === null || x === "")) &&
+    !(typeof v === "object" && !Array.isArray(v) && Object.values(v).every((x) => x === null || x === ""));
+  const fechaCorta = (f) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(f + "T00:00:00Z"));
+
+  function renderRegistro() {
+    if (!$("rg-lista")) return;
+    const vT = $("rg-tipo").value || "emergencia", vE = $("rg-esp").value;
+    $("rg-tipo").innerHTML = RG_TIPOS.map((x) => `<option value="${x.k}">${esc(t("rg.t." + x.k))}</option>`).join("");
+    $("rg-tipo").value = vT;
+    $("rg-esp").innerHTML = `<option value="">${esc(t("gal.todas.esp"))}</option>` + ESPECIES.map((e) => `<option value="${e.letra}">${esc(tEsp(e.nombre))}</option>`).join("");
+    $("rg-esp").value = vE;
+    if (!$("rg-fecha").value) $("rg-fecha").value = hoyLima();
+    const tipo = rgTipo(), datos = rgDatos(false), soloPend = $("rg-pend").checked;
+    $("rg-ayuda").innerHTML = t("rg.ayuda." + (tipo.forma === "conteo" ? tipo.k : tipo.forma));
+    let html = "", sectorAnt = 0;
+    CODIGOS.forEach((cod) => {
+      if (vE && cod[6] !== vE) return;
+      const v = datos[cod];
+      if (soloPend && tieneValor(v)) return;
+      const u = POSICION[cod], e = ESPECIES.find((x) => x.letra === cod[6]);
+      if (u.sector !== sectorAnt) { html += `<h3 class="rg-sector">${esc(t("rg.sector", { s: u.sector }))}</h3>`; sectorAnt = u.sector; }
+      const p = (previo[tipo.k] || {})[cod];
+      const prev = p ? `<span class="rg-prev">${esc(t("rg.prev", { v: p[1], f: fechaCorta(p[0]) }))}</span>` : "";
+      let campo = "";
+      if (tipo.forma === "conteo") {
+        campo = `<span class="rg-conteo" role="group" aria-label="${esc(t("rg.plantas", { c: cod }))}">` +
+          [0, 1, 2, 3, 4, 5].map((n) => `<button type="button" data-n="${n}" aria-pressed="${v === n}">${n}</button>`).join("") + `</span>`;
+      } else if (tipo.forma === "marca") {
+        campo = `<label class="gp-check rg-marca"><input type="checkbox" data-campo="marca"${v ? " checked" : ""}> <span>${esc(t("rg.tub.si"))}</span></label>`;
+      } else if (tipo.forma === "altura") {
+        const a = Array.isArray(v) ? v : [];
+        campo = `<span class="rg-nums">` + [0, 1, 2, 3, 4].map((i) => `<input type="number" inputmode="decimal" min="0" max="300" step="0.5" data-i="${i}" value="${a[i] ?? ""}" placeholder="P${i + 1}" aria-label="${esc(t("rg.alt.pl", { n: i + 1, c: cod }))}">`).join("") + `</span>`;
+      } else if (tipo.forma === "cosecha") {
+        const c = v || {};
+        campo = `<span class="rg-nums rg-cos">` + [["pl", "rg.cos.pl", 1], ["nt", "rg.cos.nt", 1], ["pe", "rg.cos.pe", 1]].map(([k, l, st]) =>
+          `<label><span>${esc(t(l))}</span><input type="number" inputmode="decimal" min="0" step="${st}" data-k="${k}" value="${c[k] ?? ""}"></label>`).join("") + `</span>`;
+      } else {
+        const m = Array.isArray(v) ? v : [];
+        campo = `<span class="rg-morfo">` + MORFO.map((k, i) => `<label><span>${esc(t("v." + k))}</span><input type="text" data-i="${i}" value="${esc(m[i] ?? "")}"></label>`).join("") + `</span>`;
+      }
+      html += `<div class="rg-fila${tieneValor(v) ? " rg-ok" : ""}" data-cod="${cod}" style="--esp:${e.band}">
+        <span class="rg-id"><strong>${esc(cod.slice(6))}</strong><small>${esc(t("rg.pos", { f: u.fila, c: u.columna }))}</small>${prev}</span>${campo}</div>`;
+    });
+    $("rg-lista").innerHTML = html || `<p class="vacio">${esc(t("rg.todo"))}</p>`;
+    renderProgresoRg();
+    renderResumenRg();
+  }
+  function renderProgresoRg() {
+    const datos = rgDatos(false), n = CODIGOS.filter((c) => tieneValor(datos[c])).length;
+    $("rg-prog").textContent = t("rg.prog", { n, t: CODIGOS.length });
+  }
+  function renderResumenRg() {
+    const ks = Object.keys(rg.visitas).filter((k) => Object.values(rg.visitas[k]).some(tieneValor)).sort().reverse();
+    $("rg-resumen").innerHTML = ks.length ? `<ul class="lista">${ks.map((k) => {
+      const [tp, f] = k.split("|"), n = Object.values(rg.visitas[k]).filter(tieneValor).length;
+      return `<li><strong>${esc(t("rg.t." + tp))}</strong> · ${esc(fechaLarga(f))} · ${esc(t(n === 1 ? "rg.n1" : "rg.n", { n }))}${rg.exportado[k] ? ` <span class="tag">${esc(t("rg.exp"))}</span>` : ""}</li>`;
+    }).join("")}</ul>` : `<p class="pend">${esc(t("rg.nada"))}</p>`;
+    $("rg-excel").disabled = !ks.length;
+  }
+  function rgCambio(fila, valor) {
+    const d = rgDatos(true), cod = fila.dataset.cod;
+    if (tieneValor(valor)) d[cod] = valor; else delete d[cod];
+    delete rg.exportado[rgClave()];
+    rgGuardar();
+    fila.classList.toggle("rg-ok", tieneValor(valor));
+    renderProgresoRg(); renderResumenRg();
+  }
+  $("rg-lista").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".rg-conteo button"); if (!b) return;
+    const fila = b.closest(".rg-fila"), n = +b.dataset.n, ya = b.getAttribute("aria-pressed") === "true";
+    fila.querySelectorAll(".rg-conteo button").forEach((x) => x.setAttribute("aria-pressed", "false"));
+    if (!ya) b.setAttribute("aria-pressed", "true");
+    rgCambio(fila, ya ? null : n);
+  });
+  $("rg-lista").addEventListener("input", (ev) => {
+    const fila = ev.target.closest(".rg-fila"); if (!fila) return;
+    const forma = rgTipo().forma;
+    if (forma === "marca") rgCambio(fila, ev.target.checked ? true : null);
+    if (forma === "altura") rgCambio(fila, [...fila.querySelectorAll("input")].map((x) => num(x.value)));
+    if (forma === "cosecha") { const o = {}; fila.querySelectorAll("input").forEach((x) => (o[x.dataset.k] = num(x.value))); rgCambio(fila, o); }
+    if (forma === "morfo") rgCambio(fila, [...fila.querySelectorAll("input")].map((x) => x.value.trim() || null));
+  });
+  ["rg-tipo", "rg-fecha", "rg-esp", "rg-pend"].forEach((id) => $(id).addEventListener("change", renderRegistro));
+  $("rg-borrar").addEventListener("click", () => {
+    if (!window.confirm(t("rg.borrar.ok"))) return;
+    rg = { visitas: {}, exportado: {} }; rgGuardar(); renderRegistro();
+  });
+  $("rg-base").addEventListener("change", (ev) => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    const lector = new FileReader();
+    lector.onload = async () => {
+      rgBase = lector.result; rgBaseNombre = f.name;
+      try { await cargarXLSX(); previo = procesarRegistro(rgBase).previo || {}; } catch (e) { /* se valida al exportar */ }
+      $("rg-estado").textContent = t("rg.base.ok", { f: f.name }); renderRegistro();
+    };
+    lector.readAsArrayBuffer(f);
+  });
+
+  // Libro nuevo con la misma estructura que la plantilla (si no hay Excel publicado ni elegido)
+  function libroNuevo() {
+    const X = window.XLSX, wb = X.utils.book_new();
+    const sie = Date.UTC(2026, 10, 17) / 86400000 + 25569;
+    const ins = X.utils.aoa_to_sheet([["Registro de campo · AndeanBio-AI · Ensayo Moray 2026–2027"], [], ["Fecha de siembra", sie], ["Densidad de siembra (plantas/ha)", 31250], ["Plantas por surco", 5]]);
+    ins.B3.z = "dd/mm/yyyy"; X.utils.book_append_sheet(wb, ins, "Instrucciones");
+    const base = (cod) => { const u = POSICION[cod], e = ESPECIES.find((x) => x.letra === cod[6]); return [cod, e.nombre, u.sector, u.fila, u.columna]; };
+    const cab = ["Código", "Especie", "Sector", "Fila", "Columna"];
+    ["Emergencia", "Floración", "Madurez"].forEach((h) => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([cab.concat(Array.from({ length: 12 }, (_, i) => `Visita ${i + 1}`)), ["Fecha de la visita →"], ...CODIGOS.map(base)]), h));
+    [["Tuberización", ["Fecha inicio de tuberización", "Observaciones"]], ["Altura", ["Fecha de medición", "Planta 1 (cm)", "Planta 2 (cm)", "Planta 3 (cm)", "Planta 4 (cm)", "Planta 5 (cm)", "Promedio (cm)"]],
+      ["Cosecha", ["Fecha de cosecha", "Plantas cosechadas", "N.° de tubérculos (total)", "Peso total de tubérculos (g)"]],
+      ["Morfología", ["Hábito de crecimiento", "Color de flor (RHS)", "Forma del tubérculo", "Color de piel (RHS)", "Color de pulpa (RHS)", "Observaciones"]]]
+      .forEach(([h, extra]) => X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([cab.concat(extra), ...CODIGOS.map(base)]), h));
+    X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([["Fecha", "Código (o GENERAL)", "Etapa", "Enlace del video (YouTube)", "Descripción"]]), "Videos");
+    return wb;
+  }
+  function volcarVisitas(wb) {
+    const X = window.XLSX;
+    const hojaDe = (nombre) => { const k = wb.SheetNames.find((n) => sinTilde(n) === sinTilde(nombre)); return k ? wb.Sheets[k] : null; };
+    const poner = (ws, r, c, v, z) => {
+      const a = X.utils.encode_cell({ r, c });
+      if (v === null || v === undefined || v === "") return;
+      X.utils.sheet_add_aoa(ws, [[v]], { origin: a });
+      if (z) ws[a].z = z;
+    };
+    const leer = (ws, r, c) => { const x = ws[X.utils.encode_cell({ r, c })]; return x && x.v !== undefined ? x.v : null; };
+    const filasPorCodigo = (ws) => {
+      const m = {}, rng = X.utils.decode_range(ws["!ref"] || "A1");
+      for (let r = 0; r <= rng.e.r; r++) { const v = String(leer(ws, r, 0) || "").trim().toUpperCase(); if (/^CRIBA-[MUPO]\d{2}$/.test(v)) m[v] = r; }
+      return m;
+    };
+    let n = 0;
+    Object.entries(rg.visitas).forEach(([k, datos]) => {
+      const [tp, fecha] = k.split("|"), tipo = RG_TIPOS.find((x) => x.k === tp);
+      const cods = Object.keys(datos).filter((c) => tieneValor(datos[c]));
+      if (!tipo || !cods.length) return;
+      const ws = hojaDe(tipo.hoja); if (!ws) throw new Error("hoja " + tipo.hoja);
+      const filas = filasPorCodigo(ws), ms = Date.UTC(...fecha.split("-").map((x, i) => (i === 1 ? x - 1 : +x))), serie = ms / 86400000 + 25569;
+      if (tipo.forma === "conteo") {
+        let col = null;
+        for (let c = 5; c < 60; c++) { const v = leer(ws, 1, c); if (v !== null && v !== "" && diaUTC(v) === ms) { col = c; break; } }
+        if (col === null) for (let c = 5; c < 60; c++) { const v = leer(ws, 1, c); if (v === null || v === "") { col = c; break; } }
+        if (leer(ws, 0, col) === null) poner(ws, 0, col, `Visita ${col - 4}`);
+        poner(ws, 1, col, serie, "dd/mm/yyyy");
+        cods.forEach((c) => { if (filas[c] !== undefined) { poner(ws, filas[c], col, datos[c]); n++; } });
+      } else {
+        cods.forEach((c) => {
+          const r = filas[c], v = datos[c]; if (r === undefined) return; n++;
+          if (tipo.forma === "marca") { const ant = diaUTC(leer(ws, r, 5)); if (ant === null || ant > ms) poner(ws, r, 5, serie, "dd/mm/yyyy"); }
+          if (tipo.forma === "altura") { poner(ws, r, 5, serie, "dd/mm/yyyy"); v.forEach((x, i) => poner(ws, r, 6 + i, x)); }
+          if (tipo.forma === "cosecha") { poner(ws, r, 5, serie, "dd/mm/yyyy"); poner(ws, r, 6, v.pl); poner(ws, r, 7, v.nt); poner(ws, r, 8, v.pe); }
+          if (tipo.forma === "morfo") v.forEach((x, i) => poner(ws, r, 5 + i, x));
+        });
+      }
+    });
+    return n;
+  }
+  $("rg-excel").addEventListener("click", async () => {
+    $("rg-estado").textContent = t("rg.generando");
+    try {
+      await cargarXLSX();
+      let wb = null, origen = "nuevo";
+      if (rgBase) { wb = window.XLSX.read(rgBase, { type: "array", cellFormula: true, cellNF: true }); origen = "propio"; }
+      else {
+        try { const r = await fetch(RUTA_REGISTRO, { cache: "no-store" }); if (r.ok) { wb = window.XLSX.read(await r.arrayBuffer(), { type: "array", cellFormula: true, cellNF: true }); origen = "publicado"; } } catch (e) { /* sin internet o sin Excel publicado */ }
+      }
+      if (!wb) wb = libroNuevo();
+      const n = volcarVisitas(wb);
+      const buf = window.XLSX.write(wb, { type: "array", bookType: "xlsx" });
+      const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const a = document.createElement("a"), u = URL.createObjectURL(blob);
+      a.href = u; a.download = "registro_campo.xlsx"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 20000);
+      Object.keys(rg.visitas).forEach((k) => (rg.exportado[k] = Date.now())); rgGuardar();
+      // Vista previa en la plataforma
+      const res = procesarRegistro(buf);
+      if (modo !== "real") await cargar(RUTA_REAL, "real");
+      aplicarRegistro(res); modo = "archivo"; avisoClave = "av.excel"; aviso(); render();
+      $("rg-estado").textContent = t("rg.listo." + origen, { n, f: rgBaseNombre });
+      renderResumenRg();
+    } catch (e) { $("rg-estado").textContent = t("rg.error"); }
   });
 
   // ---------- Arranque ----------

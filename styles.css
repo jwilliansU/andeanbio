@@ -459,3 +459,29 @@ input[type=number]{min-height:44px;width:90px;font:16px "Source Sans 3",sans-ser
 .gp-final code{font-size:12.5px}
 #gp-descargar:disabled{opacity:.5;cursor:default}
 @media (max-width:560px){.gp-fila{grid-template-columns:auto 56px minmax(0,1fr)}.gp-mini{width:56px;height:44px}.gal-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+
+/* ---------- Registrar visita ---------- */
+.rg-head{grid-template-columns:minmax(0,1fr)}
+.rg-barra{position:sticky;top:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:10px 0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.rg-prog{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;align-self:center}
+.rg-lista{display:grid;gap:6px;margin-top:6px}
+.rg-sector{margin:18px 0 4px;font-size:16px;color:var(--mute)}
+.rg-fila{display:grid;grid-template-columns:minmax(92px,auto) minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-left:6px solid var(--esp);border-radius:10px;background:var(--card)}
+.rg-ok{background:light-dark(#eef7f0,#1f2b23)}
+.rg-id{display:flex;flex-direction:column;line-height:1.2}
+.rg-id strong{font-size:20px}
+.rg-id small,.rg-prev{font-size:12.5px;color:var(--mute)}
+.rg-conteo{display:flex;gap:6px;flex-wrap:wrap}
+.rg-conteo button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:700 18px "Source Sans 3",sans-serif;cursor:pointer}
+.rg-conteo button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#10170f)}
+.rg-conteo button:focus-visible{outline:3px solid #f3c969;outline-offset:2px}
+.rg-nums{display:flex;gap:6px;flex-wrap:wrap}
+.rg-nums input{width:64px;min-height:44px;font:16px "Source Sans 3",sans-serif;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.rg-cos label,.rg-morfo label{display:flex;flex-direction:column;font-size:12.5px;color:var(--mute);gap:2px}
+.rg-cos input{width:96px}
+.rg-morfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.rg-morfo input{min-height:40px;font:15px "Source Sans 3",sans-serif;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.rg-marca{align-self:center}
+.rg-resumen{margin-block:10px}
+#rg-excel:disabled{opacity:.5;cursor:default}
+@media (max-width:560px){.rg-fila{grid-template-columns:minmax(0,1fr)}.rg-id{flex-direction:row;gap:8px;align-items:baseline;flex-wrap:wrap}.rg-conteo button{width:46px;height:46px}}

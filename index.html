@@ -24,6 +24,7 @@
     <a href="#diversidad" data-vista="diversidad"><span class="num">2</span><span data-i18n="nav.diversidad">Diversidad y siembra</span></a>
     <a href="#foto" data-vista="foto"><span class="num">3</span><span data-i18n="nav.foto">Identificar por foto</span></a>
     <a href="#galeria" data-vista="galeria" data-i18n="nav.galeria">Fotos y videos</a>
+    <a href="#registrar" data-vista="registrar" data-i18n="nav.registrar">Registrar visita</a>
   </div>
   <div class="nav-acc">
     <button type="button" id="btn-instalar" class="mini" hidden data-i18n="nav.instalar">Instalar app</button>
@@ -166,6 +167,7 @@
       <p class="etapa"><span data-i18n="st.etapa">Etapa referencial:</span> <strong id="st-etapa">–</strong><br><span id="st-ultima"></span></p>
       <div class="hero-actions">
         <button type="button" id="btn-demo" class="btn btn-light" aria-pressed="false">Ver con datos de demostración</button>
+        <a class="btn btn-light" href="#registrar" data-i18n="rg.ir">Registrar visita</a>
         <label class="btn btn-ghost" for="file-csv" data-i18n="btn.csv">Cargar mi CSV</label>
         <input type="file" id="file-csv" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       </div>
@@ -452,11 +454,51 @@
   </section>
 </div>
 
+<!-- ===================== REGISTRAR VISITA ===================== -->
+<div id="v-registrar" class="vista" hidden>
+  <header class="band mod-head rg-head">
+    <div>
+      <span class="estado-mod" data-i18n="rg.estado">Funciona sin internet</span>
+      <h1 data-i18n="rg.h1">Registrar visita</h1>
+      <p class="lead2" data-i18n="rg.lead"></p>
+    </div>
+  </header>
+  <section class="band rg-sec">
+    <div class="rg-barra">
+      <label class="gp-campo"><span data-i18n="rg.tipo">Evaluación</span><select id="rg-tipo"></select></label>
+      <label class="gp-campo"><span data-i18n="rg.fecha">Fecha de la visita</span><input type="date" id="rg-fecha"></label>
+      <label class="gp-campo"><span data-i18n="gal.f.esp">Especie</span><select id="rg-esp"></select></label>
+      <label class="gp-check"><input type="checkbox" id="rg-pend"> <span data-i18n="rg.pend">Solo pendientes</span></label>
+      <span class="rg-prog" id="rg-prog" aria-live="polite"></span>
+    </div>
+    <p class="sub" id="rg-ayuda"></p>
+    <div id="rg-lista" class="rg-lista"></div>
+  </section>
+  <section class="band alt" id="rg-final">
+    <h2 data-i18n="rg.fin.h">Al terminar la visita</h2>
+    <p class="sub" data-i18n="rg.fin.sub"></p>
+    <div id="rg-resumen" class="rg-resumen"></div>
+    <div class="controls">
+      <button type="button" class="btn btn-prim" id="rg-excel" data-i18n="rg.excel">Descargar registro_campo.xlsx</button>
+      <label class="btn btn-sec" for="rg-base" data-i18n="rg.base">Usar mi Excel actual</label>
+      <input type="file" id="rg-base" accept=".xlsx" hidden>
+      <a class="btn btn-sec" href="https://github.com/jwilliansU/andeanbio/upload/main/datos" target="_blank" rel="noopener" data-i18n="rg.github">Abrir la carpeta «datos» en GitHub</a>
+    </div>
+    <p class="sub" id="rg-estado" aria-live="polite"></p>
+    <ol class="pasos-n gp-pasos">
+      <li data-i18n-html="rg.s1"></li>
+      <li data-i18n-html="rg.s2"></li>
+      <li data-i18n-html="rg.s3"></li>
+    </ol>
+    <p class="sub"><button type="button" class="btn btn-sec" id="rg-borrar" data-i18n="rg.borrar">Borrar lo guardado en este dispositivo</button></p>
+  </section>
+</div>
+
 <footer class="pie band">
   <div class="pie-grid">
     <div><p class="pie-marca">AndeanBio-AI</p><p data-i18n="pie.desc"></p></div>
     <nav class="pie-nav" data-i18n-aria="nav.aria" aria-label="Secciones de AndeanBio-AI">
-      <a href="#inicio" data-i18n="nav.inicio">Inicio</a><a href="#explorar" data-i18n="nav.explorar">Explorar biodiversidad</a><a href="#diversidad" data-i18n="nav.diversidad">Diversidad y siembra</a><a href="#foto" data-i18n="nav.foto">Identificar por foto</a><a href="#galeria" data-i18n="nav.galeria">Fotos y videos</a>
+      <a href="#inicio" data-i18n="nav.inicio">Inicio</a><a href="#explorar" data-i18n="nav.explorar">Explorar biodiversidad</a><a href="#diversidad" data-i18n="nav.diversidad">Diversidad y siembra</a><a href="#foto" data-i18n="nav.foto">Identificar por foto</a><a href="#galeria" data-i18n="nav.galeria">Fotos y videos</a><a href="#registrar" data-i18n="nav.registrar">Registrar visita</a>
     </nav>
     <p data-i18n="pie.datos"></p>
   </div>
