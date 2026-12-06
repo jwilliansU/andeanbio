@@ -560,6 +560,17 @@
   roMapa.observe(svg);
 
   // ---------- Vistas (menú) y enlaces de los QR ----------
+  // Modo investigador: las herramientas de registro y subida solo se muestran en tus dispositivos.
+  // Se activa una vez abriendo la dirección con #investigador y queda guardado en ese dispositivo.
+  const CLAVE_INV = "andeanbio-investigador";
+  let investigador = false;
+  try { investigador = localStorage.getItem(CLAVE_INV) === "1"; } catch (e) { /* sin almacenamiento */ }
+  function aplicarModoInv() { document.documentElement.classList.toggle("inv", investigador); }
+  aplicarModoInv();
+  $("btn-salir-inv").addEventListener("click", () => {
+    investigador = false; try { localStorage.removeItem(CLAVE_INV); } catch (e) { /* sin almacenamiento */ }
+    aplicarModoInv(); if (/registrar|subir-fotos/.test(location.hash)) location.hash = "#inicio"; else mostrarVista();
+  });
   const VISTAS = ["inicio", "explorar", "diversidad", "foto", "galeria", "registrar"];
   let pendiente = null;
   function abrirPendiente() {
@@ -568,7 +579,12 @@
     abrirFicha(c);
   }
   function mostrarVista() {
-    const h = decodeURIComponent(location.hash.replace("#", ""));
+    let h = decodeURIComponent(location.hash.replace("#", ""));
+    if (h === "investigador") {
+      investigador = true; try { localStorage.setItem(CLAVE_INV, "1"); } catch (e) { /* sin almacenamiento */ }
+      aplicarModoInv(); history.replaceState(null, "", "#registrar"); h = "registrar";
+    }
+    if (!investigador && (h === "registrar" || h === "subir-fotos")) h = h === "subir-fotos" ? "galeria" : "inicio";
     let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : h === "subir-fotos" ? "galeria" : "explorar";
     if (/^CRIBA-[MUPO]\d{2}$/i.test(h)) { v = "explorar"; pendiente = h.toUpperCase(); }
     VISTAS.forEach((x) => ($("v-" + x).hidden = x !== v));
@@ -1325,7 +1341,7 @@
     const nf = todos.filter((m) => m.tipo === "foto").length, nv = todos.length - nf;
     $("gal-estado").textContent = galEstado === "cargando" ? t("gal.cargando") : galEstado === "error" ? t("gal.error") : todos.length ? t("gal.cuenta", { f: nf, v: nv }) : "";
     if (!lista.length) {
-      $("gal-lista").innerHTML = galEstado === "cargando" ? "" : `<p class="vacio">${esc(todos.length ? t("gal.vacio.filtro") : t("gal.vacio"))}</p>`;
+      $("gal-lista").innerHTML = galEstado === "cargando" ? "" : `<p class="vacio">${esc(todos.length ? t("gal.vacio.filtro") : t(investigador ? "gal.vacio" : "gal.vacio.pub"))}</p>`;
       galGrupos = {}; return;
     }
     const porFecha = new Map();
@@ -1347,7 +1363,7 @@
     galGrupos.ficha = lista;
     const cuerpo = medios === null ? `<p class="pend">${esc(t("fi.cargando"))}</p>`
       : lista.length ? `<div class="gal-grid gal-grid-mini">${lista.map((m, i) => miniatura(m, i, "ficha")).join("")}</div>`
-      : `<p class="pend">${esc(t("fi.sinfotos"))} <a href="#subir-fotos">${esc(t("fi.comosubir"))}</a></p>`;
+      : `<p class="pend">${esc(t("fi.sinfotos"))}${investigador ? ` <a href="#subir-fotos">${esc(t("fi.comosubir"))}</a>` : ""}</p>`;
     return `<h3>${esc(t("fi.fotos"))}</h3>${cuerpo}`;
   }
   function refrescarFichaFotos() {

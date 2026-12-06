@@ -24,9 +24,10 @@
     <a href="#diversidad" data-vista="diversidad"><span class="num">2</span><span data-i18n="nav.diversidad">Diversidad y siembra</span></a>
     <a href="#foto" data-vista="foto"><span class="num">3</span><span data-i18n="nav.foto">Identificar por foto</span></a>
     <a href="#galeria" data-vista="galeria" data-i18n="nav.galeria">Fotos y videos</a>
-    <a href="#registrar" data-vista="registrar" data-i18n="nav.registrar">Registrar visita</a>
+    <a href="#registrar" data-vista="registrar" class="solo-inv" data-i18n="nav.registrar">Registrar visita</a>
   </div>
   <div class="nav-acc">
+    <button type="button" id="btn-salir-inv" class="mini solo-inv" data-i18n="inv.salir">Salir del modo investigador</button>
     <button type="button" id="btn-instalar" class="mini" hidden data-i18n="nav.instalar">Instalar app</button>
     <select id="sel-lang" class="mini sel-lang" aria-label="Idioma / Language / Simi"></select>
   </div>
@@ -167,8 +168,8 @@
       <p class="etapa"><span data-i18n="st.etapa">Etapa referencial:</span> <strong id="st-etapa">–</strong><br><span id="st-ultima"></span></p>
       <div class="hero-actions">
         <button type="button" id="btn-demo" class="btn btn-light" aria-pressed="false">Ver con datos de demostración</button>
-        <a class="btn btn-light" href="#registrar" data-i18n="rg.ir">Registrar visita</a>
-        <label class="btn btn-ghost" for="file-csv" data-i18n="btn.csv">Cargar mi CSV</label>
+        <a class="btn btn-light solo-inv" href="#registrar" data-i18n="rg.ir">Registrar visita</a>
+        <label class="btn btn-ghost solo-inv" for="file-csv" data-i18n="btn.csv">Cargar mi CSV</label>
         <input type="file" id="file-csv" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       </div>
     </div>
@@ -421,7 +422,7 @@
     <div id="gal-lista" class="gal-lista"></div>
   </section>
 
-  <section class="band alt" id="subir-fotos">
+  <section class="band alt solo-inv" id="subir-fotos">
     <h2 data-i18n="gp.h">Sube tus fotos y videos</h2>
     <p class="sub" data-i18n="gp.sub"></p>
     <ol class="pasos-n gp-pasos">
@@ -498,7 +499,7 @@
   <div class="pie-grid">
     <div><p class="pie-marca">AndeanBio-AI</p><p data-i18n="pie.desc"></p></div>
     <nav class="pie-nav" data-i18n-aria="nav.aria" aria-label="Secciones de AndeanBio-AI">
-      <a href="#inicio" data-i18n="nav.inicio">Inicio</a><a href="#explorar" data-i18n="nav.explorar">Explorar biodiversidad</a><a href="#diversidad" data-i18n="nav.diversidad">Diversidad y siembra</a><a href="#foto" data-i18n="nav.foto">Identificar por foto</a><a href="#galeria" data-i18n="nav.galeria">Fotos y videos</a><a href="#registrar" data-i18n="nav.registrar">Registrar visita</a>
+      <a href="#inicio" data-i18n="nav.inicio">Inicio</a><a href="#explorar" data-i18n="nav.explorar">Explorar biodiversidad</a><a href="#diversidad" data-i18n="nav.diversidad">Diversidad y siembra</a><a href="#foto" data-i18n="nav.foto">Identificar por foto</a><a href="#galeria" data-i18n="nav.galeria">Fotos y videos</a><a href="#registrar" class="solo-inv" data-i18n="nav.registrar">Registrar visita</a>
     </nav>
     <p data-i18n="pie.datos"></p>
   </div>

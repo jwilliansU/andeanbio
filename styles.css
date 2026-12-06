@@ -485,3 +485,6 @@ input[type=number]{min-height:44px;width:90px;font:16px "Source Sans 3",sans-ser
 .rg-resumen{margin-block:10px}
 #rg-excel:disabled{opacity:.5;cursor:default}
 @media (max-width:560px){.rg-fila{grid-template-columns:minmax(0,1fr)}.rg-id{flex-direction:row;gap:8px;align-items:baseline;flex-wrap:wrap}.rg-conteo button{width:46px;height:46px}}
+
+/* Herramientas solo para el investigador */
+html:not(.inv) .solo-inv{display:none !important}
