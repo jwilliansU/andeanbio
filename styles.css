@@ -498,3 +498,7 @@ html.inv .pie-acceso{display:none}
 .acc-cuerpo{display:grid;gap:12px;padding:6px 18px 20px}
 .acc-cuerpo input{min-height:44px}
 .acc-error{min-height:1.3em;margin:0;color:light-dark(#b42318,#ff8a80);font-weight:600}
+html.inv .solo-pub{display:none !important}
+.cu-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid #d9a400;background:light-dark(#fff6d6,#3a3112);font-weight:600}
+.cu-aviso[hidden]{display:none}
+.btn[hidden]{display:none !important}

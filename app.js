@@ -590,8 +590,8 @@
       });
       h = "inicio";
     }
-    if (!investigador && (h === "registrar" || h === "subir-fotos")) h = h === "subir-fotos" ? "galeria" : "inicio";
-    let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : h === "subir-fotos" ? "galeria" : "explorar";
+    if (!investigador && (h === "registrar" || h === "subir-fotos" || h === "cuentas")) h = h === "subir-fotos" ? "galeria" : "inicio";
+    let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : h === "subir-fotos" ? "galeria" : h === "cuentas" ? "registrar" : "explorar";
     if (/^CRIBA-[MUPO]\d{2}$/i.test(h)) { v = "explorar"; pendiente = h.toUpperCase(); }
     VISTAS.forEach((x) => ($("v-" + x).hidden = x !== v));
     document.querySelectorAll(".tabs a").forEach((a) => {
@@ -602,7 +602,7 @@
     if (v === "foto") revisarModelo();
     if (v !== "explorar" && $("ficha").open) $("ficha").close();
     if ($("acceso").open && investigador) $("acceso").close();
-    if (v === "registrar") renderRegistro();
+    if (v === "registrar") { renderRegistro(); revisarCuentas(); if (h === "cuentas") requestAnimationFrame(() => $("cuentas").scrollIntoView()); }
     if (v === "galeria") { cargarGaleria(); if (h === "subir-fotos") requestAnimationFrame(() => $("subir-fotos").scrollIntoView()); }
     abrirPendiente();
   }
@@ -1794,11 +1794,27 @@
     return null;
   }
   function abrirAcceso() {
-    $("acc-error").textContent = ""; $("acc-clave").value = "";
+    $("acc-error").textContent = ""; $("acc-clave").value = ""; $("acc-primera").hidden = true;
+    leerAcceso().then((acc) => { if (!acc || !acc.cuentas.length) { $("acc-error").textContent = t("acc.sincuentas"); $("acc-primera").hidden = false; } });
     const d = $("acceso"); if (!d.open) { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
     $("acc-usuario").focus();
   }
   $("btn-acceso").addEventListener("click", abrirAcceso);
+  $("btn-acceso-nav").addEventListener("click", abrirAcceso);
+  // Si aún no hay cuentas, el diálogo ofrece crear la primera (solo funciona mientras no exista datos/acceso.json)
+  $("acc-primera").addEventListener("click", async () => {
+    const acc = await leerAcceso();
+    if (acc && acc.cuentas.length) { $("acc-primera").hidden = true; $("acc-error").textContent = t("acc.yahay"); return; }
+    investigador = true; try { localStorage.setItem(CLAVE_INV, "1"); } catch (e) { /* sin almacenamiento */ }
+    aplicarModoInv(); $("acceso").close();
+    location.hash = "#registrar";
+    setTimeout(() => { const c = $("cuentas"); if (c) c.scrollIntoView(); $("cu-usuario").focus(); }, 300);
+  });
+  async function revisarCuentas() {
+    const acc = await leerAcceso(), hay = !!(acc && acc.cuentas.length);
+    $("cu-aviso").hidden = hay;
+    return hay;
+  }
   $("acc-cerrar").addEventListener("click", () => $("acceso").close());
   $("acc-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -1808,7 +1824,7 @@
     try {
       if (!window.crypto || !crypto.subtle) throw new Error("sin crypto");
       const acc = await leerAcceso();
-      if (!acc || !acc.cuentas.length) { $("acc-error").textContent = t("acc.sincuentas"); return; }
+      if (!acc || !acc.cuentas.length) { $("acc-error").textContent = t("acc.sincuentas"); $("acc-primera").hidden = false; return; }
       let ok = false;
       for (const cu of acc.cuentas) { if ((await huella(u, c, cu.sal, cu.iter || ITER_ACCESO)) === cu.huella) { ok = true; break; } }
       if (!ok) { $("acc-error").textContent = t("acc.mal"); return; }

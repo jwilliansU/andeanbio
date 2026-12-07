@@ -27,6 +27,7 @@
     <a href="#registrar" data-vista="registrar" class="solo-inv" data-i18n="nav.registrar">Registrar visita</a>
   </div>
   <div class="nav-acc">
+    <button type="button" id="btn-acceso-nav" class="mini solo-pub" data-i18n="acc.nav">🔒 Equipo</button>
     <button type="button" id="btn-salir-inv" class="mini solo-inv" data-i18n="inv.salir">Salir del modo investigador</button>
     <button type="button" id="btn-instalar" class="mini" hidden data-i18n="nav.instalar">Instalar app</button>
     <select id="sel-lang" class="mini sel-lang" aria-label="Idioma / Language / Simi"></select>
@@ -472,6 +473,7 @@
       <label class="gp-check"><input type="checkbox" id="rg-pend"> <span data-i18n="rg.pend">Solo pendientes</span></label>
       <span class="rg-prog" id="rg-prog" aria-live="polite"></span>
     </div>
+    <p class="cu-aviso" id="cu-aviso" hidden><span data-i18n="cu.aviso">Falta un paso: crea tu usuario y contraseña. Hasta que lo hagas, cualquiera podría abrir estas herramientas.</span> <a href="#cuentas" class="btn btn-prim" data-i18n="cu.aviso.btn">Crear mi usuario</a></p>
     <p class="sub" id="rg-ayuda"></p>
     <div id="rg-lista" class="rg-lista"></div>
   </section>
@@ -531,6 +533,7 @@
       <label class="gp-campo"><span data-i18n="acc.clave">Contraseña</span><input type="password" id="acc-clave" autocomplete="current-password" required></label>
       <p class="acc-error" id="acc-error" role="alert"></p>
       <button type="submit" class="btn btn-prim" id="acc-entrar" data-i18n="acc.entrar">Entrar</button>
+      <button type="button" class="btn btn-sec" id="acc-primera" hidden data-i18n="acc.primera">Crear la primera cuenta</button>
     </div>
   </form>
 </dialog>
