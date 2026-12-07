@@ -519,3 +519,19 @@ html.inv .solo-pub{display:none !important}
 .siembra-tira img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
 .siembra-tira figcaption{font-size:14px;line-height:1.35;color:var(--mute);margin-top:6px}
 @media(max-width:860px){.siembra-ini{grid-template-columns:minmax(0,1fr)}.siembra-tira{grid-auto-columns:72%}}
+
+/* Conectar con GitHub */
+.gh-campo{flex:1 1 320px}
+.gh-campo input{width:100%}
+.gh-estado{font-weight:600;margin:8px 0}
+.gh-bien{color:var(--accent)}
+.gh-mal{color:light-dark(#b42318,#ff8a80)}
+.gp-pasos{margin-inline:0 auto;padding-left:22px}
+
+/* Acciones del visor (equipo) */
+.visor-acc{padding:0 16px 6px;border-top:1px solid var(--line);margin-top:6px}
+.visor-acc[hidden],.va-form[hidden]{display:none}
+.va-form{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin:6px 0}
+.va-peligro{color:light-dark(#b42318,#ff8a80);border-color:currentColor}
+.visor{max-height:94vh;overflow:auto}
+.visor-medio img,.visor-medio video{max-height:58vh}

@@ -568,7 +568,7 @@
   function aplicarModoInv() { document.documentElement.classList.toggle("inv", investigador); }
   aplicarModoInv();
   $("btn-salir-inv").addEventListener("click", () => {
-    investigador = false; try { localStorage.removeItem(CLAVE_INV); } catch (e) { /* sin almacenamiento */ }
+    investigador = false; try { localStorage.removeItem(CLAVE_INV); localStorage.removeItem("andeanbio-gh-token"); } catch (e) { /* sin almacenamiento */ }
     aplicarModoInv(); if (/registrar|subir-fotos/.test(location.hash)) location.hash = "#inicio"; else mostrarVista();
   });
   const VISTAS = ["inicio", "explorar", "diversidad", "foto", "galeria", "registrar"];
@@ -590,8 +590,8 @@
       });
       h = "inicio";
     }
-    if (!investigador && (h === "registrar" || h === "subir-fotos" || h === "cuentas")) h = h === "subir-fotos" ? "galeria" : "inicio";
-    let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : h === "subir-fotos" ? "galeria" : h === "cuentas" ? "registrar" : "explorar";
+    if (!investigador && (h === "registrar" || h === "subir-fotos" || h === "cuentas" || h === "github")) h = h === "subir-fotos" ? "galeria" : "inicio";
+    let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : h === "subir-fotos" ? "galeria" : (h === "cuentas" || h === "github") ? "registrar" : "explorar";
     if (/^CRIBA-[MUPO]\d{2}$/i.test(h)) { v = "explorar"; pendiente = h.toUpperCase(); }
     VISTAS.forEach((x) => ($("v-" + x).hidden = x !== v));
     document.querySelectorAll(".tabs a").forEach((a) => {
@@ -602,7 +602,7 @@
     if (v === "foto") revisarModelo();
     if (v !== "explorar" && $("ficha").open) $("ficha").close();
     if ($("acceso").open && investigador) $("acceso").close();
-    if (v === "registrar") { renderRegistro(); revisarCuentas(); if (h === "cuentas") requestAnimationFrame(() => $("cuentas").scrollIntoView()); }
+    if (v === "registrar") { renderRegistro(); revisarCuentas(); renderGithub(); if (h === "github") requestAnimationFrame(() => $("github").scrollIntoView()); if (h === "cuentas") requestAnimationFrame(() => $("cuentas").scrollIntoView()); }
     if (v === "galeria") { cargarGaleria(); if (h === "subir-fotos") requestAnimationFrame(() => $("subir-fotos").scrollIntoView()); }
     abrirPendiente();
   }
@@ -1264,7 +1264,9 @@
   let visorLista = [], visorPos = 0;
   const etq = (k) => t("gal.et." + k);
   const rutaURL = (ruta) => ruta.split("/").map(encodeURIComponent).join("/");
-  const urlMedio = (ruta) => (REPO.enPages ? rutaURL(ruta) : `https://raw.githubusercontent.com/${REPO.dueno}/${REPO.repo}/${RAMA}/${rutaURL(ruta)}`);
+  const recientes = {};
+  const urlMedio = (ruta) => (recientes[ruta] ? `https://raw.githubusercontent.com/${REPO.dueno}/${REPO.repo}/${RAMA}/${rutaURL(ruta)}?v=${recientes[ruta]}`
+    : REPO.enPages ? rutaURL(ruta) : `https://raw.githubusercontent.com/${REPO.dueno}/${REPO.repo}/${RAMA}/${rutaURL(ruta)}`);
   const fechaISO = (ms) => new Date(ms).toISOString().slice(0, 10);
   const hoyLima = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Lima" }).format(new Date());
   function ddsDe(fecha) {
@@ -1397,6 +1399,7 @@
     h += m.tipo === "foto" ? "" : `<p class="sub visor-desc">${m.desc ? esc(m.desc) + " · " : ""}<a href="${esc(m.enlace || m.src)}" target="_blank" rel="noopener">${esc(t("gal.abrir"))}</a></p>`;
     $("visor-medio").innerHTML = h;
     $("visor-pos").textContent = t("gal.pos", { i: visorPos + 1, n: visorLista.length });
+    $("visor-acc").hidden = !(investigador && m.ruta); $("va-form").hidden = true; $("va-estado").textContent = "";
     $("visor-ant").disabled = visorPos === 0; $("visor-sig").disabled = visorPos >= visorLista.length - 1;
   }
   document.addEventListener("click", (ev) => {
@@ -1447,7 +1450,7 @@
     if (!$("gp-lista")) return;
     llenarSelectsPreparar();
     $("gp-limpiar").hidden = !gpItems.length;
-    if (!gpItems.length) { $("gp-lista").innerHTML = ""; $("gp-descargar").disabled = true; if (!gpOcupado) $("gp-estado").textContent = t("gp.vacio"); return; }
+    if (!gpItems.length) { $("gp-lista").innerHTML = ""; $("gp-descargar").disabled = $("gp-subir").disabled = true; if (!gpOcupado) $("gp-estado").textContent = t("gp.vacio"); return; }
     nombresFinales();
     $("gp-lista").innerHTML = gpItems.map((it, i) => {
       const nota = it.error ? `<span class="gp-nota gp-mal">${esc(t(it.error))}</span>`
@@ -1469,7 +1472,7 @@
       el.querySelector('[data-campo="etapa"]').value = it.etapa;
     });
     const listos = gpItems.filter((it) => it.final).length, faltan = gpItems.filter((it) => it.incluir && !it.error && !it.codigo).length;
-    $("gp-descargar").disabled = gpOcupado || !listos;
+    $("gp-descargar").disabled = $("gp-subir").disabled = gpOcupado || !listos;
     if (!gpOcupado) $("gp-estado").textContent = [t("gp.listo", { n: listos }), faltan ? t("gp.faltan", { n: faltan }) : "", gpSec ? t("gp.fechafoto") : ""].filter(Boolean).join(" ");
   }
   $("gp-lista").addEventListener("change", (ev) => {
@@ -1555,11 +1558,9 @@
     }
     gpOcupado = false; renderPreparar();
   });
-  $("gp-descargar").addEventListener("click", async () => {
+  async function prepararArchivos() {
     nombresFinales();
-    const lista = gpItems.filter((it) => it.final);
-    if (!lista.length) return;
-    gpOcupado = true; $("gp-descargar").disabled = true;
+    const lista = gpItems.filter((it) => it.final), out = [];
     let antes = 0, despues = 0;
     for (let i = 0; i < lista.length; i++) {
       const it = lista[i];
@@ -1569,13 +1570,37 @@
         try { const img = await abrirImagen(it.file); const c = lienzo(img, LADO_FOTO); if (img.close) img.close(); blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82)); } catch (e) { it.error = "gp.noimg"; continue; }
       }
       antes += it.file.size; despues += blob.size;
-      const a = document.createElement("a"), u = URL.createObjectURL(blob);
-      a.href = u; a.download = it.final; document.body.appendChild(a); a.click(); a.remove();
+      out.push({ ruta: CARPETA_FOTOS + it.final, nombre: it.final, blob });
+    }
+    return { archivos: out, antes, despues };
+  }
+  $("gp-descargar").addEventListener("click", async () => {
+    if (!gpItems.some((it) => it.final)) return;
+    gpOcupado = true; $("gp-descargar").disabled = $("gp-subir").disabled = true;
+    const { archivos, antes, despues } = await prepararArchivos();
+    for (const f of archivos) {
+      const a = document.createElement("a"), u = URL.createObjectURL(f.blob);
+      a.href = u; a.download = f.nombre; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 20000);
       await new Promise((ok) => setTimeout(ok, 350));
     }
     gpOcupado = false; renderPreparar();
-    $("gp-estado").textContent = t("gp.hecho", { n: lista.length, mb: mb(despues), mb0: mb(antes) });
+    $("gp-estado").textContent = t("gp.hecho", { n: archivos.length, mb: mb(despues), mb0: mb(antes) });
+  });
+  $("gp-subir").addEventListener("click", async () => {
+    if (!gpItems.some((it) => it.final)) return;
+    if (!ghToken()) { $("gp-estado").innerHTML = t("gh.falta"); return; }
+    gpOcupado = true; $("gp-descargar").disabled = $("gp-subir").disabled = true;
+    try {
+      const { archivos } = await prepararArchivos();
+      await ghPublicar(archivos, `Fotos de campo (${archivos.length})`, (i, n) => { $("gp-estado").textContent = t("gh.subiendo", { i, n }); });
+      archivos.forEach((f) => { recientes[f.ruta] = Date.now(); if (medios) medios.push(medioDeRuta(f.ruta, f.blob.size)); });
+      guardarCacheMedios(); renderGaleria();
+      gpItems.forEach((it) => it.url && URL.revokeObjectURL(it.url)); gpItems = []; gpSec = 0;
+      gpOcupado = false; renderPreparar();
+      $("gp-estado").textContent = t("gh.listo.fotos", { n: archivos.length });
+
+    } catch (e) { gpOcupado = false; renderPreparar(); $("gp-estado").textContent = t("gh.error", { m: e.message }); }
   });
 
   // ---------- Registrar visita desde el celular (se guarda en el dispositivo y se exporta al Excel) ----------
@@ -1654,7 +1679,7 @@
       const [tp, f] = k.split("|"), n = Object.values(rg.visitas[k]).filter(tieneValor).length;
       return `<li><strong>${esc(t("rg.t." + tp))}</strong> · ${esc(fechaLarga(f))} · ${esc(t(n === 1 ? "rg.n1" : "rg.n", { n }))}${rg.exportado[k] ? ` <span class="tag">${esc(t("rg.exp"))}</span>` : ""}</li>`;
     }).join("")}</ul>` : `<p class="pend">${esc(t("rg.nada"))}</p>`;
-    $("rg-excel").disabled = !ks.length;
+    $("rg-excel").disabled = $("rg-publicar").disabled = !ks.length;
   }
   function rgCambio(fila, valor) {
     const d = rgDatos(true), cod = fila.dataset.cod;
@@ -1753,32 +1778,166 @@
     });
     return n;
   }
+  async function construirExcel() {
+    await cargarXLSX();
+    let wb = null, origen = "nuevo";
+    if (rgBase) { wb = window.XLSX.read(rgBase, { type: "array", cellFormula: true, cellNF: true }); origen = "propio"; }
+    else {
+      try { const r = await fetch(RUTA_REGISTRO, { cache: "no-store" }); if (r.ok) { wb = window.XLSX.read(await r.arrayBuffer(), { type: "array", cellFormula: true, cellNF: true }); origen = "publicado"; } } catch (e) { /* sin internet o sin Excel publicado */ }
+    }
+    if (!wb) wb = libroNuevo();
+    const n = volcarVisitas(wb);
+    const buf = window.XLSX.write(wb, { type: "array", bookType: "xlsx" });
+    return { buf, n, origen, blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
+  }
+  async function vistaPreviaExcel(buf) {
+    Object.keys(rg.visitas).forEach((k) => (rg.exportado[k] = Date.now())); rgGuardar();
+    const res = procesarRegistro(buf);
+    if (modo !== "real") await cargar(RUTA_REAL, "real");
+    aplicarRegistro(res); modo = "archivo"; avisoClave = "av.excel"; aviso(); render();
+    renderResumenRg();
+  }
   $("rg-excel").addEventListener("click", async () => {
     $("rg-estado").textContent = t("rg.generando");
     try {
-      await cargarXLSX();
-      let wb = null, origen = "nuevo";
-      if (rgBase) { wb = window.XLSX.read(rgBase, { type: "array", cellFormula: true, cellNF: true }); origen = "propio"; }
-      else {
-        try { const r = await fetch(RUTA_REGISTRO, { cache: "no-store" }); if (r.ok) { wb = window.XLSX.read(await r.arrayBuffer(), { type: "array", cellFormula: true, cellNF: true }); origen = "publicado"; } } catch (e) { /* sin internet o sin Excel publicado */ }
-      }
-      if (!wb) wb = libroNuevo();
-      const n = volcarVisitas(wb);
-      const buf = window.XLSX.write(wb, { type: "array", bookType: "xlsx" });
-      const blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      const { buf, n, origen, blob } = await construirExcel();
       const a = document.createElement("a"), u = URL.createObjectURL(blob);
       a.href = u; a.download = "registro_campo.xlsx"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 20000);
-      Object.keys(rg.visitas).forEach((k) => (rg.exportado[k] = Date.now())); rgGuardar();
-      // Vista previa en la plataforma
-      const res = procesarRegistro(buf);
-      if (modo !== "real") await cargar(RUTA_REAL, "real");
-      aplicarRegistro(res); modo = "archivo"; avisoClave = "av.excel"; aviso(); render();
+      await vistaPreviaExcel(buf);
       $("rg-estado").textContent = t("rg.listo." + origen, { n, f: rgBaseNombre });
-      renderResumenRg();
     } catch (e) { $("rg-estado").textContent = t("rg.error"); }
   });
+  $("rg-publicar").addEventListener("click", async () => {
+    if (!ghToken()) { $("rg-estado").innerHTML = t("gh.falta"); return; }
+    if (!window.confirm(t("gh.confirma.excel"))) return;
+    $("rg-estado").textContent = t("rg.generando"); $("rg-publicar").disabled = true;
+    try {
+      const { buf, n, blob } = await construirExcel();
+      await ghPublicar([{ ruta: RUTA_REGISTRO, blob }], "Registro de campo actualizado", () => { $("rg-estado").textContent = t("gh.subiendo", { i: 1, n: 1 }); });
+      await vistaPreviaExcel(buf);
+      $("rg-estado").textContent = t("gh.listo.excel", { n });
+    } catch (e) { $("rg-estado").textContent = t("gh.error", { m: e.message }); }
+    finally { $("rg-publicar").disabled = false; renderResumenRg(); }
+  });
 
+
+
+  // ---------- Publicar directo en GitHub desde la página ----------
+  // La llave (token) se guarda solo en este dispositivo; nunca se sube al repositorio.
+  const CLAVE_GH = "andeanbio-gh-token";
+  const ghToken = () => { try { return localStorage.getItem(CLAVE_GH) || ""; } catch (e) { return ""; } };
+  async function gh(ruta, opciones = {}) {
+    const r = await fetch(`https://api.github.com/repos/${REPO.dueno}/${REPO.repo}${ruta}`, {
+      ...opciones, headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${ghToken()}`, "X-GitHub-Api-Version": "2022-11-28", ...(opciones.body ? { "Content-Type": "application/json" } : {}) },
+    });
+    if (!r.ok) {
+      let m = "HTTP " + r.status; try { const j = await r.json(); if (j.message) m = j.message; } catch (e) { /* sin detalle */ }
+      if (r.status === 401) m = t("gh.e401"); if (r.status === 403 || r.status === 404) m = t("gh.e403");
+      throw new Error(m);
+    }
+    return r.status === 204 ? null : r.json();
+  }
+  const aBase64 = (blob) => new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1]); fr.onerror = mal; fr.readAsDataURL(blob); });
+  // Un solo cambio (commit) con todos los archivos
+  async function ghPublicar(archivos, mensaje, progreso, borrar = []) {
+    const ref = await gh(`/git/ref/heads/${RAMA}`), base = ref.object.sha;
+    const com = await gh(`/git/commits/${base}`), arbol = [];
+    for (let i = 0; i < archivos.length; i++) {
+      progreso && progreso(i + 1, archivos.length);
+      const b = await gh("/git/blobs", { method: "POST", body: JSON.stringify({ content: await aBase64(archivos[i].blob), encoding: "base64" }) });
+      arbol.push({ path: archivos[i].ruta, mode: "100644", type: "blob", sha: b.sha });
+    }
+    borrar.forEach((ruta) => arbol.push({ path: ruta, mode: "100644", type: "blob", sha: null }));
+    const tree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ base_tree: com.tree.sha, tree: arbol }) });
+    const nuevo = await gh("/git/commits", { method: "POST", body: JSON.stringify({ message: mensaje + " (desde AndeanBio-AI)", tree: tree.sha, parents: [base] }) });
+    await gh(`/git/refs/heads/${RAMA}`, { method: "PATCH", body: JSON.stringify({ sha: nuevo.sha }) });
+  }
+  async function renderGithub() {
+    const tk = ghToken();
+    $("gh-quitar").hidden = !tk; $("gh-token").value = "";
+    if (!tk) { $("gh-estado").textContent = t("gh.no"); $("gh-estado").className = "gh-estado"; return; }
+    $("gh-estado").textContent = t("gh.revisando");
+    try {
+      const r = await gh("");
+      const ok = r.permissions && r.permissions.push;
+      $("gh-estado").textContent = ok ? t("gh.ok") : t("gh.e403"); $("gh-estado").className = "gh-estado " + (ok ? "gh-bien" : "gh-mal");
+    } catch (e) { $("gh-estado").textContent = e.message; $("gh-estado").className = "gh-estado gh-mal"; }
+  }
+  $("gh-guardar").addEventListener("click", () => {
+    const v = $("gh-token").value.trim(); if (!v) return;
+    try { localStorage.setItem(CLAVE_GH, v); } catch (e) { /* sin almacenamiento */ }
+    renderGithub();
+  });
+  $("gh-quitar").addEventListener("click", () => { try { localStorage.removeItem(CLAVE_GH); } catch (e) { /* nada */ } renderGithub(); });
+
+
+  // ---------- Corregir desde el visor: eliminar, cambiar datos o reemplazar (solo equipo) ----------
+  function guardarCacheMedios() {
+    try { sessionStorage.setItem("andeanbio-fotos", JSON.stringify({ t: Date.now(), l: (medios || []).map((m) => [m.ruta, m.tam]) })); } catch (e) { /* sin caché */ }
+  }
+  function nombreLibre(cod, fecha, etapa, ext, excepto) {
+    let n = 0;
+    (medios || []).forEach((m) => { if (m.ruta !== excepto && m.codigo === cod && m.fecha === fecha && m.etapa === etapa) n = Math.max(n, m.n); });
+    return `${CARPETA_FOTOS}${cod}_${fecha}_${etapa}_${String(n + 1).padStart(2, "0")}.${ext}`;
+  }
+  function trasCambio(viejaRuta, nuevo) {
+    const i = medios.findIndex((m) => m.ruta === viejaRuta);
+    if (i >= 0) { if (nuevo) medios[i] = nuevo; else medios.splice(i, 1); }
+    guardarCacheMedios(); renderGaleria(); refrescarFichaFotos();
+    visorLista = visorLista.map((m) => (m.ruta === viejaRuta ? nuevo : m)).filter(Boolean);
+    if (!visorLista.length) { $("visor").close(); return; }
+    visorPos = Math.min(visorPos, visorLista.length - 1); pintarVisor();
+  }
+  async function accionVisor(fn) {
+    if (!ghToken()) { $("va-estado").innerHTML = t("gh.falta"); return; }
+    $("visor-acc").querySelectorAll("button,input,select").forEach((x) => (x.disabled = true));
+    try { await fn(); } catch (e) { $("va-estado").textContent = t("gh.error", { m: e.message }); }
+    finally { $("visor-acc").querySelectorAll("button,input,select").forEach((x) => (x.disabled = false)); }
+  }
+  $("va-borrar").addEventListener("click", () => accionVisor(async () => {
+    const m = visorLista[visorPos]; if (!m || !window.confirm(t("va.borrar.ok", { f: m.nombre }))) return;
+    $("va-estado").textContent = t("va.borrando");
+    await ghPublicar([], `Eliminar ${m.nombre}`, null, [m.ruta]);
+    trasCambio(m.ruta, null);
+    $("gal-estado").textContent = t("va.borrado");
+  }));
+  $("va-cambiar").addEventListener("click", () => {
+    const m = visorLista[visorPos]; if (!m) return;
+    $("va-cod").innerHTML = opcionesCodigo(false); $("va-cod").value = m.codigo || "GENERAL";
+    $("va-etapa").innerHTML = ETAPAS.map((k) => `<option value="${k}">${esc(etq(k))}</option>`).join(""); $("va-etapa").value = m.etapa;
+    $("va-fecha").value = m.fecha || hoyLima();
+    $("va-form").hidden = false;
+  });
+  $("va-cancelar").addEventListener("click", () => { $("va-form").hidden = true; });
+  $("va-guardar").addEventListener("click", () => accionVisor(async () => {
+    const m = visorLista[visorPos]; if (!m) return;
+    const ext = (m.nombre.split(".").pop() || "jpg").toLowerCase().replace("jpeg", "jpg");
+    const ruta = nombreLibre($("va-cod").value, $("va-fecha").value || hoyLima(), $("va-etapa").value, ext, m.ruta);
+    if (ruta === m.ruta) { $("va-form").hidden = true; return; }
+    $("va-estado").textContent = t("va.guardando");
+    const r = await fetch(m.src, { cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status);
+    const blob = await r.blob();
+    await ghPublicar([{ ruta, blob }], `Cambiar datos de ${m.nombre}`, null, [m.ruta]);
+    recientes[ruta] = Date.now();
+    trasCambio(m.ruta, medioDeRuta(ruta, blob.size));
+    $("va-estado").textContent = t("va.guardado");
+  }));
+  $("va-file").addEventListener("change", (ev) => accionVisor(async () => {
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    const m = visorLista[visorPos]; if (!f || !m) return;
+    const esVideo = /^video\//.test(f.type) || EXT_VID.test(f.name);
+    if (esVideo && f.size > LIMITE_GITHUB) { $("va-estado").textContent = t("gp.grande"); return; }
+    $("va-estado").textContent = t("va.guardando");
+    let blob = f, ext = (f.name.split(".").pop() || "mp4").toLowerCase();
+    if (!esVideo) { const img = await abrirImagen(f); const c = lienzo(img, LADO_FOTO); if (img.close) img.close(); blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.82)); ext = "jpg"; }
+    const base = m.ruta.replace(/\.[^.]+$/, "");
+    const ruta = m.codigo && m.fecha ? `${base}.${ext}` : nombreLibre(m.codigo || "GENERAL", m.fecha || hoyLima(), m.etapa, ext, m.ruta);
+    await ghPublicar([{ ruta, blob }], `Reemplazar ${m.nombre}`, null, ruta === m.ruta ? [] : [m.ruta]);
+    recientes[ruta] = Date.now();
+    trasCambio(m.ruta, medioDeRuta(ruta, blob.size));
+    $("va-estado").textContent = t("va.reemplazado");
+  }));
 
   // ---------- Acceso del equipo: usuario y contraseña ----------
   // La contraseña nunca se guarda: datos/acceso.json solo tiene una huella (PBKDF2-SHA-256) que no se puede revertir.

@@ -438,7 +438,8 @@
       <p class="sub" id="gp-estado" aria-live="polite" data-i18n="gp.vacio"></p>
       <div id="gp-lista" class="gp-lista"></div>
       <div class="controls">
-        <button type="button" class="btn btn-prim" id="gp-descargar" disabled data-i18n="gp.descargar">Descargar las fotos listas</button>
+        <button type="button" class="btn btn-prim" id="gp-subir" disabled data-i18n="gp.subir">Subir a la plataforma</button>
+        <button type="button" class="btn btn-sec" id="gp-descargar" disabled data-i18n="gp.descargar">Descargar las fotos listas</button>
         <a class="btn btn-sec" id="gp-github" href="https://github.com/jwilliansU/andeanbio/upload/main/fotos" target="_blank" rel="noopener" data-i18n="gp.github">Abrir la carpeta «fotos» en GitHub</a>
         <button type="button" class="btn btn-sec" id="gp-limpiar" hidden data-i18n="gp.limpiar">Empezar de nuevo</button>
       </div>
@@ -477,7 +478,8 @@
     <p class="sub" data-i18n="rg.fin.sub"></p>
     <div id="rg-resumen" class="rg-resumen"></div>
     <div class="controls">
-      <button type="button" class="btn btn-prim" id="rg-excel" data-i18n="rg.excel">Descargar registro_campo.xlsx</button>
+      <button type="button" class="btn btn-prim" id="rg-publicar" data-i18n="rg.publicar">Publicar en la plataforma</button>
+      <button type="button" class="btn btn-sec" id="rg-excel" data-i18n="rg.excel">Descargar registro_campo.xlsx</button>
       <label class="btn btn-sec" for="rg-base" data-i18n="rg.base">Usar mi Excel actual</label>
       <input type="file" id="rg-base" accept=".xlsx" hidden>
       <a class="btn btn-sec" href="https://github.com/jwilliansU/andeanbio/upload/main/datos" target="_blank" rel="noopener" data-i18n="rg.github">Abrir la carpeta «datos» en GitHub</a>
@@ -489,6 +491,17 @@
       <li data-i18n-html="rg.s3"></li>
     </ol>
     <p class="sub"><button type="button" class="btn btn-sec" id="rg-borrar" data-i18n="rg.borrar">Borrar lo guardado en este dispositivo</button></p>
+  </section>
+  <section class="band alt" id="github">
+    <h2 data-i18n="gh.h">Conectar con GitHub</h2>
+    <p class="sub" data-i18n-html="gh.sub"></p>
+    <p class="gh-estado" id="gh-estado" aria-live="polite"></p>
+    <div class="controls">
+      <label class="gp-campo gh-campo"><span data-i18n="gh.llave">Llave de acceso (token)</span><input type="password" id="gh-token" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <button type="button" class="btn btn-prim" id="gh-guardar" data-i18n="gh.guardar">Conectar</button>
+      <button type="button" class="btn btn-sec" id="gh-quitar" hidden data-i18n="gh.quitar">Desconectar este dispositivo</button>
+    </div>
+    <ol class="pasos-n gp-pasos"><li data-i18n-html="gh.s1"></li><li data-i18n-html="gh.s2"></li><li data-i18n-html="gh.s3"></li><li data-i18n-html="gh.s4"></li></ol>
   </section>
   <section class="band" id="cuentas">
     <h2 data-i18n="cu.h">Usuario y contraseña del equipo</h2>
@@ -547,6 +560,22 @@
     <button type="button" class="cerrar" id="visor-cerrar" data-i18n-aria="ficha.cerrar" aria-label="Cerrar">✕</button>
   </div>
   <div id="visor-medio" class="visor-medio"></div>
+  <div id="visor-acc" class="visor-acc solo-inv" hidden>
+    <div class="controls">
+      <button type="button" class="btn btn-sec" id="va-cambiar" data-i18n="va.cambiar">Cambiar datos</button>
+      <label class="btn btn-sec" for="va-file" data-i18n="va.reemplazar">Reemplazar imagen</label>
+      <input type="file" id="va-file" accept="image/*,video/*" hidden>
+      <button type="button" class="btn btn-sec va-peligro" id="va-borrar" data-i18n="va.borrar">Eliminar</button>
+    </div>
+    <div id="va-form" class="va-form" hidden>
+      <label class="gp-campo"><span data-i18n="gp.cod">Entrada</span><select id="va-cod"></select></label>
+      <label class="gp-campo"><span data-i18n="gp.etapa">Etapa</span><select id="va-etapa"></select></label>
+      <label class="gp-campo"><span data-i18n="gp.fecha">Fecha de la visita</span><input type="date" id="va-fecha"></label>
+      <button type="button" class="btn btn-prim" id="va-guardar" data-i18n="va.guardar">Guardar cambios</button>
+      <button type="button" class="btn btn-sec" id="va-cancelar" data-i18n="va.cancelar">Cancelar</button>
+    </div>
+    <p class="sub" id="va-estado" aria-live="polite"></p>
+  </div>
   <div class="visor-nav">
     <button type="button" class="btn btn-sec" id="visor-ant" data-i18n="gal.ant">Anterior</button>
     <span id="visor-pos" class="sub"></span>
