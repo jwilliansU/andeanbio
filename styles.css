@@ -296,6 +296,10 @@ a.btn{text-decoration:none}
 /* ===== Rediseño visual ===== */
 .ini-hero{position:relative;min-height:min(calc(100vh - 60px),780px);display:flex;align-items:center;color:#eef5ef;overflow:hidden;background:#0d1f15}
 .paisaje{position:absolute;inset:0;width:100%;height:100%;display:block}
+.paisaje img{width:100%;height:100%;object-fit:cover;object-position:50% 96%;display:block}
+.ini-hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(10,24,16,.88) 0%,rgba(10,24,16,.62) 42%,rgba(10,24,16,.08) 78%),linear-gradient(0deg,rgba(10,24,16,.55),rgba(10,24,16,0) 35%)}
+.ini-cont{z-index:2}
+.ini-credito{position:absolute;right:max(5vw,16px);bottom:12px;z-index:2;font-size:13px;color:#e6efe8;opacity:.85}
 .ini-cont{position:relative;z-index:1;width:100%;max-width:1240px;margin:0 auto;padding:clamp(40px,5vw,72px) max(5vw,16px) clamp(120px,13vw,190px)}
 .ini-cont>*{max-width:660px}
 .ini-h1{font-size:clamp(36px,4.8vw,56px);line-height:1.03;letter-spacing:-.01em;margin-bottom:.35em}
@@ -319,6 +323,9 @@ a.btn{text-decoration:none}
 @media(max-width:760px){
   .ini-hero{display:flex;flex-direction:column;min-height:0}
   .paisaje{position:relative;order:2;height:300px}
+  .ini-hero::before{background:none}
+  .ini-hero .ini-cont{background:#0d1f15}
+  .ini-credito{bottom:8px;right:12px;text-shadow:0 1px 3px #000}
   .ini-cont{padding:36px max(5vw,16px) 8px}
 }
 
@@ -502,3 +509,13 @@ html.inv .solo-pub{display:none !important}
 .cu-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid #d9a400;background:light-dark(#fff6d6,#3a3112);font-weight:600}
 .cu-aviso[hidden]{display:none}
 .btn[hidden]{display:none !important}
+
+/* Así empezó: la siembra */
+.siembra-ini{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.4fr);gap:28px;align-items:start}
+.siembra-txt h2{margin-top:0}
+.siembra-tira{list-style:none;margin:0;padding:0 0 8px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory}
+.siembra-tira li{scroll-snap-align:start}
+.siembra-tira figure{margin:0}
+.siembra-tira img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
+.siembra-tira figcaption{font-size:14px;line-height:1.35;color:var(--mute);margin-top:6px}
+@media(max-width:860px){.siembra-ini{grid-template-columns:minmax(0,1fr)}.siembra-tira{grid-auto-columns:72%}}

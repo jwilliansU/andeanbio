@@ -448,7 +448,16 @@ window.I18N = {
     "cu.listo.mas": "Listo: se descargó acceso.json con {n} cuentas (las anteriores más la nueva). Súbelo a la carpeta «datos» en GitHub para reemplazar el anterior.",
     "cu.s1": "Escribe un <strong>usuario</strong> y una <strong>contraseña</strong> que recuerdes y pulsa <strong>Descargar acceso.json</strong>.",
     "cu.s2": "Sube <code>acceso.json</code> a la carpeta <strong>datos</strong> de GitHub (Add file → Upload files → Commit changes).",
-    "cu.s3": "Desde cualquier celular o computadora: pie de la página → <strong>Acceso del equipo</strong> → tu usuario y contraseña."
+    "cu.s3": "Desde cualquier celular o computadora: pie de la página → <strong>Acceso del equipo</strong> → tu usuario y contraseña.",
+    "ini.foto": "Siembra del ensayo en Moray, 17 de noviembre de 2026",
+    "sb.h": "Así empezó: la siembra en Moray",
+    "sb.sub": "El 17 de noviembre de 2026 sembramos 100 entradas del banco de germoplasma del CRIBA – UNSAAC, junto al complejo arqueológico de Moray. Desde ahí, cada semana registramos cómo crecen.",
+    "sb.ver": "Ver la bitácora de fotos",
+    "sb.f1": "Trazo de los surcos: 0,80 m entre surcos",
+    "sb.f2": "El equipo siembra las 100 entradas, un surco cada una",
+    "sb.f3": "Cinco tubérculos-semilla por surco, a 0,40 m",
+    "sb.f4": "La diversidad que guarda el banco de germoplasma",
+    "sb.f5": "Moray: el laboratorio agrícola de los incas, a pocos pasos"
   },
 
   en: {
@@ -895,6 +904,15 @@ window.I18N = {
     "cu.listo.mas": "Done: acceso.json was downloaded with {n} accounts (the previous ones plus the new one). Upload it to the «datos» folder on GitHub to replace the old one.",
     "cu.s1": "Type a <strong>username</strong> and a <strong>password</strong> you will remember and press <strong>Download acceso.json</strong>.",
     "cu.s2": "Upload <code>acceso.json</code> to the <strong>datos</strong> folder on GitHub (Add file → Upload files → Commit changes).",
-    "cu.s3": "From any phone or computer: bottom of the page → <strong>Team access</strong> → your username and password."
+    "cu.s3": "From any phone or computer: bottom of the page → <strong>Team access</strong> → your username and password.",
+    "ini.foto": "Sowing the trial in Moray, 17 November 2026",
+    "sb.h": "How it began: sowing in Moray",
+    "sb.sub": "On 17 November 2026 we sowed 100 entries from the CRIBA – UNSAAC genebank next to the Moray archaeological site. Since then, we record their growth every week.",
+    "sb.ver": "See the photo log",
+    "sb.f1": "Marking the rows: 0.80 m apart",
+    "sb.f2": "The team sows the 100 entries, one row each",
+    "sb.f3": "Five seed tubers per row, 0.40 m apart",
+    "sb.f4": "The diversity kept by the genebank",
+    "sb.f5": "Moray: the Inca agricultural laboratory, a few steps away"
   }
 };
