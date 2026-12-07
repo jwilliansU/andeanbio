@@ -1,6 +1,6 @@
 // AndeanBio-AI · service worker: guarda la plataforma para usarla sin internet en campo.
 // Con internet siempre carga primero la versión más reciente; sin internet usa la copia guardada.
-const VERSION = "andeanbio-v6";
+const VERSION = "andeanbio-v8";
 const ARCHIVOS = [
   "./", "index.html", "styles.css", "app.js", "i18n.js", "manifest.webmanifest",
   "datos/datos_moray.csv", "datos/datos_demo.csv", "datos/clima_moray.csv",

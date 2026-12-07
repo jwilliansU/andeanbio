@@ -493,6 +493,18 @@
     </ol>
     <p class="sub"><button type="button" class="btn btn-sec" id="rg-borrar" data-i18n="rg.borrar">Borrar lo guardado en este dispositivo</button></p>
   </section>
+  <section class="band" id="cuentas">
+    <h2 data-i18n="cu.h">Usuario y contraseña del equipo</h2>
+    <p class="sub" data-i18n-html="cu.sub"></p>
+    <div class="controls">
+      <label class="gp-campo"><span data-i18n="acc.usuario">Usuario</span><input type="text" id="cu-usuario" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label class="gp-campo"><span data-i18n="cu.clave">Contraseña nueva</span><input type="password" id="cu-clave" autocomplete="new-password"></label>
+      <label class="gp-campo"><span data-i18n="cu.clave2">Repite la contraseña</span><input type="password" id="cu-clave2" autocomplete="new-password"></label>
+      <button type="button" class="btn btn-prim" id="cu-crear" data-i18n="cu.crear">Descargar acceso.json</button>
+    </div>
+    <p class="sub" id="cu-estado" aria-live="polite"></p>
+    <ol class="pasos-n gp-pasos"><li data-i18n-html="cu.s1"></li><li data-i18n-html="cu.s2"></li><li data-i18n-html="cu.s3"></li></ol>
+  </section>
 </div>
 
 <footer class="pie band">
@@ -504,7 +516,24 @@
     <p data-i18n="pie.datos"></p>
   </div>
   <p class="pie-leg" data-i18n="foot"></p>
+  <p class="pie-acceso"><button type="button" class="enlace-btn" id="btn-acceso" data-i18n="acc.boton">Acceso del equipo</button></p>
 </footer>
+
+<dialog id="acceso" class="acceso" aria-labelledby="acc-titulo">
+  <form id="acc-form" class="acc-form">
+    <div class="ficha-head">
+      <div><h2 id="acc-titulo" data-i18n="acc.h">Acceso del equipo</h2></div>
+      <button type="button" class="cerrar" id="acc-cerrar" data-i18n-aria="ficha.cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="acc-cuerpo">
+      <p class="sub" data-i18n="acc.sub"></p>
+      <label class="gp-campo"><span data-i18n="acc.usuario">Usuario</span><input type="text" id="acc-usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label class="gp-campo"><span data-i18n="acc.clave">Contraseña</span><input type="password" id="acc-clave" autocomplete="current-password" required></label>
+      <p class="acc-error" id="acc-error" role="alert"></p>
+      <button type="submit" class="btn btn-prim" id="acc-entrar" data-i18n="acc.entrar">Entrar</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="ficha" aria-labelledby="ficha-titulo">
   <div class="ficha-head">

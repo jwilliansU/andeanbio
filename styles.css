@@ -488,3 +488,13 @@ input[type=number]{min-height:44px;width:90px;font:16px "Source Sans 3",sans-ser
 
 /* Herramientas solo para el investigador */
 html:not(.inv) .solo-inv{display:none !important}
+
+/* Acceso del equipo */
+html.inv .pie-acceso{display:none}
+.pie-acceso{margin:10px 0 0;text-align:center}
+.enlace-btn{background:none;border:0;padding:6px 8px;font:inherit;font-size:14px;color:inherit;opacity:.75;text-decoration:underline;cursor:pointer}
+.enlace-btn:hover{opacity:1}
+.acceso{width:min(420px,94vw)}
+.acc-cuerpo{display:grid;gap:12px;padding:6px 18px 20px}
+.acc-cuerpo input{min-height:44px}
+.acc-error{min-height:1.3em;margin:0;color:light-dark(#b42318,#ff8a80);font-weight:600}

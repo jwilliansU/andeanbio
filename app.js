@@ -581,8 +581,14 @@
   function mostrarVista() {
     let h = decodeURIComponent(location.hash.replace("#", ""));
     if (h === "investigador") {
-      investigador = true; try { localStorage.setItem(CLAVE_INV, "1"); } catch (e) { /* sin almacenamiento */ }
-      aplicarModoInv(); history.replaceState(null, "", "#registrar"); h = "registrar";
+      // Solo sirve para crear la primera cuenta. Si ya existe datos/acceso.json, pide usuario y contraseña.
+      history.replaceState(null, "", "#inicio");
+      leerAcceso().then((acc) => {
+        if (acc && acc.cuentas.length) { abrirAcceso(); return; }
+        investigador = true; try { localStorage.setItem(CLAVE_INV, "1"); } catch (e) { /* sin almacenamiento */ }
+        aplicarModoInv(); location.hash = "#registrar";
+      });
+      h = "inicio";
     }
     if (!investigador && (h === "registrar" || h === "subir-fotos")) h = h === "subir-fotos" ? "galeria" : "inicio";
     let v = h === "" ? "inicio" : VISTAS.includes(h) ? h : (h === "similitud" || h === "clima-ver" || h === "clima") ? "diversidad" : h === "subir-fotos" ? "galeria" : "explorar";
@@ -595,6 +601,7 @@
     if (h === "clima-ver") requestAnimationFrame(() => $("clima").scrollIntoView());
     if (v === "foto") revisarModelo();
     if (v !== "explorar" && $("ficha").open) $("ficha").close();
+    if ($("acceso").open && investigador) $("acceso").close();
     if (v === "registrar") renderRegistro();
     if (v === "galeria") { cargarGaleria(); if (h === "subir-fotos") requestAnimationFrame(() => $("subir-fotos").scrollIntoView()); }
     abrirPendiente();
@@ -1772,6 +1779,63 @@
     } catch (e) { $("rg-estado").textContent = t("rg.error"); }
   });
 
+
+  // ---------- Acceso del equipo: usuario y contraseña ----------
+  // La contraseña nunca se guarda: datos/acceso.json solo tiene una huella (PBKDF2-SHA-256) que no se puede revertir.
+  const RUTA_ACCESO = "datos/acceso.json", ITER_ACCESO = 150000;
+  const aHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const deHex = (h) => new Uint8Array(h.match(/../g).map((x) => parseInt(x, 16)));
+  async function huella(usuario, clave, sal, iter) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(usuario.trim().toLowerCase() + "\n" + clave), "PBKDF2", false, ["deriveBits"]);
+    return aHex(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: deHex(sal), iterations: iter, hash: "SHA-256" }, base, 256));
+  }
+  async function leerAcceso() {
+    try { const r = await fetch(RUTA_ACCESO, { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (j && Array.isArray(j.cuentas)) return j; } } catch (e) { /* sin archivo */ }
+    return null;
+  }
+  function abrirAcceso() {
+    $("acc-error").textContent = ""; $("acc-clave").value = "";
+    const d = $("acceso"); if (!d.open) { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
+    $("acc-usuario").focus();
+  }
+  $("btn-acceso").addEventListener("click", abrirAcceso);
+  $("acc-cerrar").addEventListener("click", () => $("acceso").close());
+  $("acc-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const u = $("acc-usuario").value, c = $("acc-clave").value;
+    if (!u.trim() || !c) return;
+    $("acc-entrar").disabled = true; $("acc-error").textContent = t("acc.revisando");
+    try {
+      if (!window.crypto || !crypto.subtle) throw new Error("sin crypto");
+      const acc = await leerAcceso();
+      if (!acc || !acc.cuentas.length) { $("acc-error").textContent = t("acc.sincuentas"); return; }
+      let ok = false;
+      for (const cu of acc.cuentas) { if ((await huella(u, c, cu.sal, cu.iter || ITER_ACCESO)) === cu.huella) { ok = true; break; } }
+      if (!ok) { $("acc-error").textContent = t("acc.mal"); return; }
+      investigador = true; try { localStorage.setItem(CLAVE_INV, "1"); } catch (e) { /* sin almacenamiento */ }
+      aplicarModoInv(); $("acceso").close(); $("acc-clave").value = "";
+      if (location.hash === "#registrar") mostrarVista(); else location.hash = "#registrar";
+    } catch (e) { $("acc-error").textContent = t("acc.error"); }
+    finally { $("acc-entrar").disabled = false; }
+  });
+  $("cu-crear").addEventListener("click", async () => {
+    const u = $("cu-usuario").value.trim(), c = $("cu-clave").value, c2 = $("cu-clave2").value;
+    if (u.length < 3) { $("cu-estado").textContent = t("cu.corto.u"); return; }
+    if (c.length < 8) { $("cu-estado").textContent = t("cu.corto.c"); return; }
+    if (c !== c2) { $("cu-estado").textContent = t("cu.distintas"); return; }
+    try {
+      const sal = aHex(crypto.getRandomValues(new Uint8Array(16)));
+      const nueva = { sal, iter: ITER_ACCESO, huella: await huella(u, c, sal, ITER_ACCESO) };
+      const prev = await leerAcceso();
+      const json = { nota: "Huellas de acceso del equipo AndeanBio-AI. No contiene contraseñas.", cuentas: (prev ? prev.cuentas : []).concat([nueva]) };
+      const blob = new Blob([JSON.stringify(json, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"), url = URL.createObjectURL(blob);
+      a.href = url; a.download = "acceso.json"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 20000);
+      $("cu-clave").value = ""; $("cu-clave2").value = "";
+      $("cu-estado").textContent = t(prev ? "cu.listo.mas" : "cu.listo", { n: json.cuentas.length });
+    } catch (e) { $("cu-estado").textContent = t("acc.error"); }
+  });
   // ---------- Arranque ----------
   aplicarIdioma();
   mostrarVista();
