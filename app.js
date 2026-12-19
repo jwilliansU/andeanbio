@@ -1677,7 +1677,7 @@
     const ks = Object.keys(rg.visitas).filter((k) => Object.values(rg.visitas[k]).some(tieneValor)).sort().reverse();
     $("rg-resumen").innerHTML = ks.length ? `<ul class="lista">${ks.map((k) => {
       const [tp, f] = k.split("|"), n = Object.values(rg.visitas[k]).filter(tieneValor).length;
-      return `<li><strong>${esc(t("rg.t." + tp))}</strong> · ${esc(fechaLarga(f))} · ${esc(t(n === 1 ? "rg.n1" : "rg.n", { n }))}${rg.exportado[k] ? ` <span class="tag">${esc(t("rg.exp"))}</span>` : ""}</li>`;
+      return `<li><strong>${esc(t("rg.t." + tp))}</strong> · ${esc(fechaLarga(f))} · ${esc(t(n === 1 ? "rg.n1" : "rg.n", { n }))}${rg.exportado[k] ? ` <span class="tag">${esc(t("rg.exp"))}</span>` : ""} <button type="button" class="enlace-btn rg-quitar" data-k="${esc(k)}">${esc(t("rg.quitar"))}</button></li>`;
     }).join("")}</ul>` : `<p class="pend">${esc(t("rg.nada"))}</p>`;
     $("rg-excel").disabled = $("rg-publicar").disabled = !ks.length;
   }
@@ -1705,6 +1705,12 @@
     if (forma === "morfo") rgCambio(fila, [...fila.querySelectorAll("input")].map((x) => x.value.trim() || null));
   });
   ["rg-tipo", "rg-fecha", "rg-esp", "rg-pend"].forEach((id) => $(id).addEventListener("change", renderRegistro));
+  $("rg-resumen").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".rg-quitar"); if (!b) return;
+    const [tp, f] = b.dataset.k.split("|");
+    if (!window.confirm(t("rg.quitar.ok", { t: t("rg.t." + tp), f: fechaLarga(f) }))) return;
+    delete rg.visitas[b.dataset.k]; delete rg.exportado[b.dataset.k]; rgGuardar(); renderRegistro();
+  });
   $("rg-borrar").addEventListener("click", () => {
     if (!window.confirm(t("rg.borrar.ok"))) return;
     rg = { visitas: {}, exportado: {} }; rgGuardar(); renderRegistro();
