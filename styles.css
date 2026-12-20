@@ -552,3 +552,11 @@ html.inv .solo-pub{display:none !important}
 .cl-resumen{font-weight:600;margin:6px 0 10px}
 .al-lluvia{background:light-dark(#eef4fb,#18263a);border-color:#2c6fbb}
 @media (prefers-color-scheme:dark){.cl-p b{color:#8ab8ec}.cl-pbar i{background:#5b95d6}}
+/* Miniaturas uniformes: todas 4:3, recortadas al centro, sin importar si la foto es vertical u horizontal */
+.gal-img{overflow:hidden;min-height:0;height:auto}
+.gal-img img,.gal-img video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+.gal-item{align-self:start}
+.gal-pie{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.gal-pie span:last-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gal-pie strong,.gal-pie .sw{flex-shrink:0}
+.gal-pie strong+span{padding-left:2px}
