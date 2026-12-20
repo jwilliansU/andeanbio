@@ -189,6 +189,19 @@
       <div id="timeline" class="timeline"></div>
       <h3 data-i18n="av.prog">Avance de la evaluación por variable</h3>
       <div id="progreso" class="progreso"></div>
+      <h3 id="curva" data-i18n="ce.h">Curva de emergencia por especie</h3>
+      <p class="sub" data-i18n="ce.sub"></p>
+      <div class="controls">
+        <label class="gp-campo"><span data-i18n="ce.l.medida">Mostrar</span><select id="ce-medida"><option value="pct" data-i18n="ce.m.pct">% de plantas emergidas</option><option value="e50" data-i18n="ce.m.e50">% de entradas con la mitad emergida</option></select></label>
+        <label class="gp-campo"><span data-i18n="ce.l.eje">Eje horizontal</span><select id="ce-eje"><option value="dds" data-i18n="ce.o.dds">Días después de la siembra</option><option value="gd" data-i18n="ce.o.gd">Grados-día acumulados</option></select></label>
+      </div>
+      <p class="vacio" id="ce-vacio" data-i18n="ce.vacio">La curva aparecerá cuando publiques o descargues tu primer Excel con visitas de emergencia.</p>
+      <div id="ce-fig">
+        <div class="fig fig-ce"><svg id="ce-svg" role="img" data-i18n-aria="ce.h" aria-label="Curva de emergencia por especie"></svg></div>
+        <div class="leyenda-lin" id="ce-ley"></div>
+        <p class="sub" id="ce-aviso"></p>
+        <ul class="lista ce-res" id="ce-res"></ul>
+      </div>
     </section>
 
     <section id="plan" class="band alt">
@@ -298,6 +311,14 @@
     <div id="cl-dias" class="cl-dias" role="table" data-i18n-aria="cl.dias.h" aria-label="Lluvia y tiempo por día"></div>
     <p class="cl-resumen" id="cl-resumen"></p>
     <div id="cl-alertas" class="cl-alertas"></div>
+    <h3 id="desde-siembra" data-i18n="cs.h">Desde la siembra</h3>
+    <p class="sub" data-i18n="cs.sub"></p>
+    <div id="cs-tiles" class="cl-ahora cs-tiles"></div>
+    <div class="fig fig-cs"><svg id="cs-svg" role="img" data-i18n-aria="cs.fig" aria-label="Lluvia acumulada y agua usada por el cultivo desde la siembra"></svg></div>
+    <div class="leyenda-lin" id="cs-ley"></div>
+    <p id="cs-riego"></p>
+    <div class="controls"><label class="gp-campo"><span data-i18n="cs.base">Temperatura base para grados-día</span><select id="cs-base"><option value="2">2 °C</option><option value="4">4 °C</option><option value="7">7 °C</option></select></label></div>
+    <p class="fuente"><span data-i18n="cs.fuente"></span> <span id="cs-est"></span></p>
     <p class="fuente" data-i18n="cl.fuente"></p>
     <h3 data-i18n="cl.med.h">Medido en la parcela</h3>
     <p class="sub" data-i18n="cl.med.sub"></p>

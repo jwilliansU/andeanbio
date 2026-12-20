@@ -196,7 +196,7 @@
 
   // ---------- Registro de campo: lee datos/registro_campo.xlsx y calcula las variables ----------
   const RUTA_REGISTRO = "datos/registro_campo.xlsx";
-  let ultimaVisita = null;
+  let ultimaVisita = null, curvaEmergencia = [];
   function cargarXLSX() {
     if (window.XLSX) return Promise.resolve();
     return new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "xlsx.full.min.js"; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
@@ -230,7 +230,7 @@
     let ultima = null;
     const marcar = (ms) => { if (ms !== null && (ultima === null || ms > ultima)) ultima = ms; };
     // Hojas en grilla: fila 2 = fechas de visita, desde la fila 3 = número de plantas (0–5)
-    const previo = {};
+    const previo = {}, serieEm = {};
     const grilla = (nombre, fn) => {
       const R = hoja(nombre); if (!R || R.length < 3) return;
       const pv = (previo[nombre] = {});
@@ -240,7 +240,7 @@
         const vis = [];
         fila.forEach((v, j) => { const x = num(v); if (j >= 5 && fechas[j] !== null && x !== null) { vis.push([fechas[j], x]); marcar(fechas[j]); } });
         vis.sort((p, q) => p[0] - q[0]);
-        if (vis.length) { const u = vis[vis.length - 1]; pv[cod] = [new Date(u[0]).toISOString().slice(0, 10), u[1]]; fn(reg(cod), vis); }
+        if (vis.length) { const u = vis[vis.length - 1]; pv[cod] = [new Date(u[0]).toISOString().slice(0, 10), u[1]]; if (nombre === "emergencia") serieEm[cod] = vis; fn(reg(cod), vis); }
       });
     };
     const primera = (vis, umbral) => { const v = vis.find(([, x]) => x >= umbral); return v ? dds(v[0]) : null; };
@@ -276,7 +276,19 @@
       const d = diaUTC(f[0]), cod = String(f[1] || "").trim().toUpperCase(), et = sinTilde(f[2]);
       videos.push({ enlace, fecha: d === null ? null : fechaISO(d), codigo: /^CRIBA-[MUPO]\d{2}$/.test(cod) ? cod : "GENERAL", etapa: ETAPAS.includes(et) ? et : "otro", desc: vacio(f[4]) ? "" : String(f[4]).trim() });
     });
-    return { datos: out, ultima, siembra, videos, previo };
+    // Curva de emergencia: por visita y especie, % de plantas emergidas y % de entradas con la mitad o más
+    const fechasEm = [...new Set(Object.values(serieEm).flat().map((v) => v[0]))].sort((a, b) => a - b);
+    const curvaEm = fechasEm.map((ms) => {
+      const porEsp = {};
+      Object.entries(serieEm).forEach(([cod, vis]) => {
+        const v = vis.find((x) => x[0] === ms); if (!v) return;
+        const e = (porEsp[cod[6]] = porEsp[cod[6]] || { suma: 0, n: 0, e50: 0 });
+        e.suma += Math.min(v[1], nPl) / nPl; e.n++; if (v[1] >= mitad) e.e50++;
+      });
+      Object.values(porEsp).forEach((e) => { e.pct = Math.round((e.suma / e.n) * 1000) / 10; e.p50 = Math.round((e.e50 / e.n) * 1000) / 10; });
+      return { fecha: new Date(ms).toISOString().slice(0, 10), dds: dds(ms), esp: porEsp };
+    });
+    return { datos: out, ultima, siembra, videos, previo, curvaEm };
   }
   function aplicarRegistro(res) {
     let n = 0;
@@ -285,6 +297,7 @@
       Object.entries(o).forEach(([k, v]) => { if (v !== null && v !== undefined && v !== "") { f[k] = v; n++; } });
     });
     ultimaVisita = res.ultima;
+    curvaEmergencia = res.curvaEm || [];
     return n;
   }
   async function cargarRegistro() {
@@ -354,6 +367,7 @@
     renderTimeline(d);
     renderPlan();
     renderProgreso();
+    renderCurvaEm();
     renderComparacion();
     renderCatalogo();
     renderPrep();
@@ -602,6 +616,7 @@
     if (v === "foto") revisarModelo();
     if (v !== "explorar" && $("ficha").open) $("ficha").close();
     if ($("acceso").open && investigador) $("acceso").close();
+    if ($("visor").open) $("visor").close();
     if (v === "registrar") { renderRegistro(); revisarCuentas(); renderGithub(); if (h === "github") requestAnimationFrame(() => $("github").scrollIntoView()); if (h === "cuentas") requestAnimationFrame(() => $("cuentas").scrollIntoView()); }
     if (v === "galeria") { cargarGaleria(); if (h === "subir-fotos") requestAnimationFrame(() => $("subir-fotos").scrollIntoView()); }
     abrirPendiente();
@@ -2045,6 +2060,137 @@
       $("cu-estado").textContent = t(prev ? "cu.listo.mas" : "cu.listo", { n: json.cuentas.length });
     } catch (e) { $("cu-estado").textContent = t("acc.error"); }
   });
+
+  // ---------- Clima desde la siembra (Open-Meteo: pronóstico con días pasados + archivo histórico) ----------
+  const SIEMBRA_MS = Date.UTC(2026, 10, 17);
+  let desde = null, desdeEstado = "cargando", baseGD = 4;
+  try { baseGD = Number(localStorage.getItem("andeanbio-base-gd")) || 4; } catch (e) { /* por defecto */ }
+  const isoDia = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const hoyMs = () => { const [y, m, d] = hoyLima().split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  const kc = (d) => (d < 30 ? 0.5 : d < 60 ? 0.8 : d < 120 ? 1.1 : 0.8);
+  async function cargarDesdeSiembra() {
+    const hoy = hoyMs(), dias = Math.round((hoy - SIEMBRA_MS) / 86400000);
+    if (dias < 0) { desdeEstado = "antes"; renderDesde(); return; }
+    let cache = null;
+    try { cache = JSON.parse(localStorage.getItem("andeanbio-desde") || "null"); } catch (e) { /* sin caché */ }
+    if (cache && cache.hoy === isoDia(hoy) && Date.now() - cache.t < 6 * 3600 * 1000) { desde = cache.d; desdeEstado = "ok"; renderDesde(); return; }
+    const vars = "temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration";
+    const base = `latitude=${LAT}&longitude=${LON}&elevation=${ALT}&daily=${vars}&timezone=America%2FLima`;
+    const porDia = {};
+    const meter = (j) => { const d = j.daily; d.time.forEach((f, i) => { porDia[f] = { tmax: d.temperature_2m_max[i], tmin: d.temperature_2m_min[i], lluvia: d.precipitation_sum[i], et0: d.et0_fao_evapotranspiration[i] }; }); };
+    try {
+      const pasados = Math.min(92, dias);
+      if (dias > pasados) {
+        const r = await fetch(`https://archive-api.open-meteo.com/v1/archive?${base}&start_date=${isoDia(SIEMBRA_MS)}&end_date=${isoDia(hoy - pasados * 86400000)}`);
+        if (r.ok) meter(await r.json());
+      }
+      const r2 = await fetch(`https://api.open-meteo.com/v1/forecast?${base}&past_days=${pasados}&forecast_days=1`);
+      if (!r2.ok) throw new Error(r2.status);
+      meter(await r2.json());
+      desde = Object.keys(porDia).filter((f) => f >= isoDia(SIEMBRA_MS) && f <= isoDia(hoy)).sort().map((f) => ({ fecha: f, ...porDia[f] }));
+      desdeEstado = "ok";
+      try { localStorage.setItem("andeanbio-desde", JSON.stringify({ t: Date.now(), hoy: isoDia(hoy), d: desde })); } catch (e) { /* sin caché */ }
+    } catch (e) {
+      if (cache && cache.d) { desde = cache.d; desdeEstado = "cache"; } else desdeEstado = "error";
+    }
+    renderDesde(); renderCurvaEm();
+  }
+  // Acumulados día a día desde la siembra
+  function acumulados() {
+    if (!desde) return [];
+    let gd = 0, ll = 0, et = 0;
+    return desde.map((d) => {
+      const dd = Math.round((Date.parse(d.fecha + "T00:00:00Z") - SIEMBRA_MS) / 86400000);
+      const gdd = d.tmax === null || d.tmin === null ? 0 : Math.max(0, (d.tmax + d.tmin) / 2 - baseGD);
+      gd += gdd; ll += d.lluvia || 0; et += (d.et0 || 0) * kc(dd);
+      return { ...d, dds: dd, gd, ll, et, etc: (d.et0 || 0) * kc(dd) };
+    });
+  }
+  const gdEnDia = (acc, dds) => { const x = acc.find((a) => a.dds === dds) || (acc.length && dds > acc[acc.length - 1].dds ? acc[acc.length - 1] : null); return x ? x.gd : null; };
+  function lineas(svgEl, series, opc) {
+    const W = svgEl.clientWidth, H = svgEl.clientHeight;
+    if (!W || !H) return;
+    const izq = 46, der = 96, arr = 14, abj = 34;
+    const pts = series.flatMap((s) => s.puntos);
+    if (!pts.length) { svgEl.innerHTML = ""; return; }
+    const xmax = Math.max(opc.xmin, ...pts.map((p) => p.x)) * 1.05, ymax = opc.ymax ?? Math.max(10, ...pts.map((p) => p.y)) * 1.12;
+    const x = (v) => izq + (v / xmax) * (W - izq - der), y = (v) => arr + (1 - v / ymax) * (H - arr - abj);
+    let s = "";
+    const paso = (m) => { const r = m / 5, b = 10 ** Math.floor(Math.log10(r)), f = r / b; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * b; };
+    const py = paso(ymax), px = paso(xmax);
+    for (let v = 0; v <= ymax; v += py) s += `<line x1="${izq}" x2="${W - der}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--line)"/><text x="${izq - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--mute)">${fmt(v, 0)}${esc(opc.ysuf || "")}</text>`;
+    for (let v = 0; v <= xmax; v += px) s += `<text x="${x(v).toFixed(1)}" y="${H - abj + 18}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmt(v, 0)}</text>`;
+    s += `<text x="${((izq + W - der) / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(opc.xtit)}</text>`;
+    series.forEach((se) => {
+      if (se.puntos.length > 1) s += `<polyline fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${se.guion ? ' stroke-dasharray="6 4"' : ""} points="${se.puntos.map((p) => `${x(p.x).toFixed(1)},${y(p.y).toFixed(1)}`).join(" ")}"/>`;
+      if (se.marcas) se.puntos.forEach((p) => { s += `<g data-tip="${esc(p.tip || "")}"><circle cx="${x(p.x).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="12" fill="transparent"/><circle cx="${x(p.x).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="5" fill="${se.color}" stroke="var(--bg)" stroke-width="2"/></g>`; });
+      const u = se.puntos[se.puntos.length - 1];
+      s += `<text x="${(x(u.x) + 9).toFixed(1)}" y="${(y(u.y) + 4 + (se.dy || 0)).toFixed(1)}" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(se.nombre)}</text>`;
+    });
+    svgEl.innerHTML = s;
+  }
+  function renderDesde() {
+    if (!$("cs-tiles")) return;
+    $("cs-base").value = String(baseGD);
+    if (desdeEstado === "cargando") { $("cs-tiles").innerHTML = `<p class="sub">${esc(t("cs.cargando"))}</p>`; return; }
+    if (desdeEstado === "error" || desdeEstado === "antes") { $("cs-tiles").innerHTML = `<p class="sub">${esc(t(desdeEstado === "antes" ? "cs.antes" : "cs.error"))}</p>`; $("cs-svg").innerHTML = ""; $("cs-riego").innerHTML = ""; $("cs-ley").innerHTML = ""; return; }
+    const acc = acumulados(), u = acc[acc.length - 1];
+    if (!u) return;
+    const ult7 = acc.slice(-7), ll7 = ult7.reduce((a, d) => a + (d.lluvia || 0), 0), et7 = ult7.reduce((a, d) => a + d.etc, 0), bal7 = ll7 - et7;
+    const tiles = [["cs.t.dias", fmt(u.dds, 0), t("cs.u.dias")], ["cs.t.gd", fmt(u.gd, 0), t("cs.u.gd", { b: baseGD })], ["cs.t.lluvia", fmt(u.ll, 0) + " mm", ""], ["cs.t.etc", fmt(u.et, 0) + " mm", t("cs.u.etc")], ["cs.t.bal", (bal7 >= 0 ? "+" : "") + fmt(bal7, 0) + " mm", t("cs.u.bal")]];
+    $("cs-tiles").innerHTML = tiles.map(([k, v, n]) => `<div class="cl-card"><span>${esc(t(k))}</span><b>${esc(v)}</b>${n ? `<span>${esc(n)}</span>` : ""}</div>`).join("");
+    lineas($("cs-svg"), [
+      { nombre: t("cs.s.lluvia"), color: "#2c6fbb", puntos: acc.map((d) => ({ x: d.dds, y: d.ll })) },
+      { nombre: t("cs.s.etc"), color: "#d9730d", guion: true, puntos: acc.map((d) => ({ x: d.dds, y: d.et })) },
+    ], { xmin: 30, xtit: t("cs.eje.x"), ysuf: " mm" });
+    $("cs-ley").innerHTML = `<span><i style="background:#2c6fbb"></i>${esc(t("cs.s.lluvia"))}</span><span><i class="guion" style="border-color:#d9730d"></i>${esc(t("cs.s.etc"))}</span>`;
+    const prox = pron && pron.daily && pron.daily.precipitation_sum ? pron.daily.precipitation_sum.slice(1, 4).reduce((a, b) => a + (b || 0), 0) : null;
+    let cls = "al al-ok", msg = t("cs.r.ok");
+    if (bal7 < -10) { cls = prox !== null && prox >= 5 ? "al al-lluvia" : "al al-riesgo"; msg = prox !== null && prox >= 5 ? t("cs.r.viene", { d: fmt(-bal7, 0), p: fmt(prox, 0) }) : t("cs.r.regar", { d: fmt(-bal7, 0) }); }
+    $("cs-riego").className = cls; $("cs-riego").textContent = msg;
+    $("cs-est").textContent = desdeEstado === "cache" ? t("cs.cache") : "";
+  }
+  $("cs-base").addEventListener("change", () => {
+    baseGD = Number($("cs-base").value) || 4;
+    try { localStorage.setItem("andeanbio-base-gd", String(baseGD)); } catch (e) { /* nada */ }
+    renderDesde(); renderCurvaEm();
+  });
+
+  // ---------- Curva de emergencia por especie ----------
+  function renderCurvaEm() {
+    if (!$("ce-svg")) return;
+    const eje = $("ce-eje").value, medida = $("ce-medida").value, acc = acumulados();
+    const usarGD = eje === "gd" && acc.length;
+    if (!curvaEmergencia.length) { $("ce-svg").innerHTML = ""; $("ce-vacio").hidden = false; $("ce-fig").hidden = true; $("ce-res").innerHTML = ""; return; }
+    $("ce-vacio").hidden = true; $("ce-fig").hidden = false;
+    const xDe = (dds) => (usarGD ? gdEnDia(acc, dds) : dds);
+    const series = ESPECIES.map((e) => ({
+      nombre: tEsp(e.nombre), color: e.band, marcas: true,
+      puntos: curvaEmergencia.filter((v) => v.esp[e.letra]).map((v) => {
+        const d = v.esp[e.letra], val = medida === "e50" ? d.p50 : d.pct, xv = xDe(v.dds);
+        return xv === null ? null : { x: xv, y: val, tip: t("ce.tip", { e: tEsp(e.nombre), d: v.dds, gd: usarGD ? " · " + t("ce.gd", { g: fmt(xv, 0) }) : "", v: fmt(val), m: t(medida === "e50" ? "ce.m.e50" : "ce.m.pct"), n: d.n }) };
+      }).filter(Boolean),
+    })).filter((s) => s.puntos.length);
+    // Evita que las etiquetas finales se encimen
+    const fin = series.map((s, i) => ({ i, y: s.puntos[s.puntos.length - 1].y })).sort((a, b) => b.y - a.y);
+    for (let k = 1; k < fin.length; k++) if (fin[k - 1].y - fin[k].y < 6) series[fin[k].i].dy = 14 * k;
+    lineas($("ce-svg"), series, { xmin: usarGD ? 200 : 30, ymax: 100, ysuf: " %", xtit: t(usarGD ? "ce.eje.gd" : "ce.eje.dds", { b: baseGD }) });
+    $("ce-ley").innerHTML = series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.nombre)}</span>`).join("");
+    $("ce-aviso").textContent = eje === "gd" && !acc.length ? t("ce.singd") : "";
+    // Resumen: mediana de días a 50 % de emergencia por especie
+    const med = (a) => { const b = a.slice().sort((x, y) => x - y), m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+    $("ce-res").innerHTML = ESPECIES.map((e) => {
+      const fs = filas.filter((f) => f.codigo_criba[6] === e.letra), v = fs.map((f) => f.dds_emergencia).filter((x) => x !== null && x !== undefined);
+      if (!fs.length) return "";
+      const gd = v.length && acc.length ? gdEnDia(acc, Math.round(med(v))) : null;
+      return `<li><span class="sw" style="background:${e.band}"></span><strong>${esc(tEsp(e.nombre))}:</strong> ${esc(v.length ? t("ce.r.si", { k: v.length, n: fs.length, d: fmt(med(v), 0) }) + (gd !== null ? " " + t("ce.r.gd", { g: fmt(gd, 0) }) : "") : t("ce.r.no", { n: fs.length }))}</li>`;
+    }).join("");
+  }
+  ["ce-eje", "ce-medida"].forEach((id) => $(id).addEventListener("change", renderCurvaEm));
+  new ResizeObserver(() => { renderCurvaEm(); renderDesde(); }).observe($("ce-svg"));
+  new ResizeObserver(() => renderDesde()).observe($("cs-svg"));
+  cargarDesdeSiembra();
+
   // ---------- Arranque ----------
   aplicarIdioma();
   mostrarVista();
