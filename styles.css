@@ -535,3 +535,20 @@ html.inv .solo-pub{display:none !important}
 .va-peligro{color:light-dark(#b42318,#ff8a80);border-color:currentColor}
 .visor{max-height:94vh;overflow:auto}
 .visor-medio img,.visor-medio video{max-height:58vh}
+
+/* Lluvia y tiempo por día */
+.cl-dias{display:grid;grid-template-columns:repeat(var(--n,7),minmax(92px,1fr));gap:8px;overflow-x:auto;padding-bottom:4px;margin:8px 0 6px}
+.cl-dia{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:center;font-size:14px}
+.cl-d{font-weight:700;color:var(--mute)}
+.cl-ico{font-size:28px;line-height:1.1}
+.cl-w{min-height:2.5em;line-height:1.2;display:flex;align-items:center}
+.cl-p{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%}
+.cl-pbar{display:block;width:80%;height:6px;border-radius:3px;background:var(--bg2);overflow:hidden}
+.cl-pbar i{display:block;height:100%;background:#2c6fbb;border-radius:3px}
+.cl-p b{font-size:16px;color:#2c6fbb}
+.cl-mm{font-weight:600}
+.cl-media{border-color:#7aa7d9}
+.cl-alta{border-color:#2c6fbb;background:light-dark(#eef4fb,#18263a)}
+.cl-resumen{font-weight:600;margin:6px 0 10px}
+.al-lluvia{background:light-dark(#eef4fb,#18263a);border-color:#2c6fbb}
+@media (prefers-color-scheme:dark){.cl-p b{color:#8ab8ec}.cl-pbar i{background:#5b95d6}}

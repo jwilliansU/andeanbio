@@ -490,7 +490,12 @@ window.I18N = {
     "va.borrado": "Archivo eliminado. Desaparece de la página publicada en 1 o 2 minutos.",
     "va.guardando": "Guardando…",
     "va.guardado": "Listo: datos cambiados.",
-    "va.reemplazado": "Listo: imagen reemplazada."
+    "va.reemplazado": "Listo: imagen reemplazada.",
+    "cl.dias.h": "Lluvia y tiempo por día",
+    "cl.dia.tip": "{d}: {w} · {p} % de probabilidad de lluvia · {mm} mm en {h} h · viento máx. {v} km/h",
+    "cl.semana": "Lluvia total esperada en 7 días: {mm} mm ({n} días con 1 mm o más).",
+    "cl.mejor": "Mejor día para ir al campo: {d} ({p} % de probabilidad de lluvia).",
+    "cl.al.lluvia": "Lluvia fuerte el {d}: unos {mm} mm. Revisa el drenaje de los surcos."
   },
 
   en: {
@@ -979,6 +984,11 @@ window.I18N = {
     "va.borrado": "File deleted. It disappears from the published page in 1 or 2 minutes.",
     "va.guardando": "Saving…",
     "va.guardado": "Done: details changed.",
-    "va.reemplazado": "Done: image replaced."
+    "va.reemplazado": "Done: image replaced.",
+    "cl.dias.h": "Rain and weather by day",
+    "cl.dia.tip": "{d}: {w} · {p} % chance of rain · {mm} mm in {h} h · max wind {v} km/h",
+    "cl.semana": "Total rain expected in 7 days: {mm} mm ({n} days with 1 mm or more).",
+    "cl.mejor": "Best day to visit the field: {d} ({p} % chance of rain).",
+    "cl.al.lluvia": "Heavy rain on {d}: about {mm} mm. Check the drainage of the rows."
   }
 };

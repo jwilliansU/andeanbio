@@ -983,7 +983,7 @@
   const LAT = -13.3325, LON = -72.19587, ALT = 3543;
   const URL_OM = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&elevation=${ALT}` +
     "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code" +
-    "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,precipitation_hours,wind_speed_10m_max,weather_code" +
     "&timezone=America%2FLima&forecast_days=7";
   let pron = null, pronEstado = "cargando", pronHora = null;
   let medidos = [], medArchivo = false;
@@ -993,6 +993,7 @@
     return t("wmo." + k);
   };
   const granizo = (c) => c === 96 || c === 99;
+  const iconoWmo = (c) => (c === 0 ? "☀️" : c === 1 ? "🌤️" : c === 2 ? "⛅" : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 57 ? "🌦️" : c <= 67 ? "🌧️" : c <= 77 ? "🌨️" : c <= 82 ? "🌦️" : c <= 86 ? "🌨️" : "⛈️");
   const fmtDia = (iso) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
   const fmtFechaHora = (d) => new Intl.DateTimeFormat(lang === "es" ? "es-PE" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Lima" }).format(d) + ` (${t("cl.pe")})`;
 
@@ -1014,7 +1015,7 @@
     const hoy = new Date(), dias = [], mins = [1.2, -0.8, 2.5, 3.1, 0.4, -1.6, 2.0], maxs = [17.2, 16.1, 15.0, 14.2, 16.8, 15.5, 17.9], cods = [2, 1, 61, 96, 3, 0, 80];
     for (let i = 0; i < 7; i++) { const d = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i)); dias.push(d.toISOString().slice(0, 10)); }
     pron = { current: { temperature_2m: 11.4, relative_humidity_2m: 58, wind_speed_10m: 9.7, precipitation: 0, weather_code: 2 },
-      daily: { time: dias, temperature_2m_min: mins, temperature_2m_max: maxs, precipitation_sum: [0, 0, 3.2, 6.1, 0.4, 0, 1.0], wind_speed_10m_max: [18, 15, 22, 25, 17, 14, 16], weather_code: cods } };
+      daily: { time: dias, temperature_2m_min: mins, temperature_2m_max: maxs, precipitation_sum: [0, 0, 3.2, 6.1, 0.4, 0, 1.0], precipitation_probability_max: [5, 10, 70, 85, 35, 5, 40], precipitation_hours: [0, 0, 4, 6, 1, 0, 2], wind_speed_10m_max: [18, 15, 22, 25, 17, 14, 16], weather_code: cods } };
     pronEstado = "ejemplo"; pronHora = new Date();
     renderClima();
   }
@@ -1118,7 +1119,8 @@
     let diasPron = [];
     if (pron && pron.daily) {
       const dd = pron.daily;
-      diasPron = dd.time.map((f, i) => ({ fecha: f, min: dd.temperature_2m_min[i], max: dd.temperature_2m_max[i], lluvia: dd.precipitation_sum[i], code: dd.weather_code[i] }));
+      const sel = (k, i) => (dd[k] && dd[k][i] !== undefined ? dd[k][i] : null);
+      diasPron = dd.time.map((f, i) => ({ fecha: f, min: dd.temperature_2m_min[i], max: dd.temperature_2m_max[i], lluvia: sel("precipitation_sum", i), prob: sel("precipitation_probability_max", i), horas: sel("precipitation_hours", i), viento: sel("wind_speed_10m_max", i), code: dd.weather_code[i] }));
     }
     // Panel completo
     if (pronEstado === "cargando") $("cl-ahora").innerHTML = relojCard + `<p class="cl-est">${esc(t("cl.cargando"))}</p>`;
@@ -1129,11 +1131,13 @@
       $("cl-ahora").innerHTML = (pronEstado === "ejemplo" ? `<p class="aviso-in cl-est">${esc(est)}</p>` : "") + cards(c) + `<p class="cl-est">${esc(wmo(c.weather_code))}${pronEstado === "ejemplo" ? "" : " · " + esc(est)}</p>`;
     }
     graficoRango($("cl-pron"), diasPron, (d) => wmo(d.code));
+    renderDiasLluvia(diasPron);
     const alertas = diasPron.flatMap((d) => {
       const out = [];
       if (d.min <= 0) out.push(`<div class="al al-helada">${esc(t("cl.al.helada", { d: fmtDia(d.fecha), t: fmt(d.min) }))}</div>`);
       else if (d.min <= 2) out.push(`<div class="al al-riesgo">${esc(t("cl.al.riesgo", { d: fmtDia(d.fecha), t: fmt(d.min) }))}</div>`);
       if (granizo(d.code)) out.push(`<div class="al al-granizo">${esc(t("cl.al.granizo", { d: fmtDia(d.fecha) }))}</div>`);
+      if ((d.lluvia || 0) >= 10) out.push(`<div class="al al-lluvia">${esc(t("cl.al.lluvia", { d: fmtDia(d.fecha), mm: fmt(d.lluvia) }))}</div>`);
       return out;
     });
     $("cl-alertas").innerHTML = diasPron.length ? (alertas.join("") || `<div class="al al-ok">${esc(t("cl.sinalertas"))}</div>`) : "";
@@ -1161,6 +1165,30 @@
       if (pronEstado === "ejemplo") mini += `<span class="badge-h badge-ej">${esc(t("cl.ejemplo"))}</span>`;
     } else mini = `<strong>${esc(t("cl.ahora"))}</strong><span class="reloj"><span data-reloj>${esc(horaMoray())}</span></span><span class="d">${esc(t(pronEstado === "cargando" ? "cl.cargando" : "cl.error"))}</span>` + (pronEstado === "error" ? `<button type="button" class="btn-ej-mini" data-ejemplo>${esc(t("cl.ejemplo"))}</button>` : "");
     $("cl-mini").innerHTML = mini + `<a href="#clima-ver">${esc(t("cl.mini.ver"))}</a>`;
+  }
+  // Tabla de lluvia y tiempo por día, alineada con el gráfico de temperaturas
+  function renderDiasLluvia(dias) {
+    if (!dias.length) { $("cl-dias").innerHTML = ""; $("cl-resumen").textContent = ""; return; }
+    $("cl-dias").style.setProperty("--n", dias.length);
+    $("cl-dias").innerHTML = dias.map((d) => {
+      const p = d.prob === null ? null : Math.round(d.prob), mm = d.lluvia === null ? null : d.lluvia;
+      const nivel = p === null ? "" : p >= 70 ? " cl-alta" : p >= 40 ? " cl-media" : "";
+      return `<div class="cl-dia${nivel}" role="cell" data-tip="${esc(t("cl.dia.tip", { d: fmtDia(d.fecha), w: wmo(d.code), p: p === null ? "–" : p, mm: mm === null ? "–" : fmt(mm), h: d.horas === null ? "–" : fmt(d.horas, 0), v: d.viento === null ? "–" : fmt(d.viento, 0) }))}">
+        <span class="cl-d">${esc(fmtDia(d.fecha))}</span>
+        <span class="cl-ico" aria-hidden="true">${iconoWmo(d.code)}</span>
+        <span class="cl-w">${esc(wmo(d.code))}</span>
+        <span class="cl-p"><span class="cl-pbar"><i style="width:${p === null ? 0 : p}%"></i></span><b>${p === null ? "–" : p + " %"}</b></span>
+        <span class="cl-mm">${mm === null ? "–" : fmt(mm) + " mm"}</span>
+      </div>`;
+    }).join("");
+    const conProb = dias.filter((d) => d.prob !== null);
+    const total = dias.reduce((a, d) => a + (d.lluvia || 0), 0);
+    let txt = t("cl.semana", { mm: fmt(total), n: dias.filter((d) => (d.lluvia || 0) >= 1).length });
+    if (conProb.length) {
+      const mejor = conProb.slice().sort((a, b) => a.prob - b.prob || (a.lluvia || 0) - (b.lluvia || 0))[0];
+      txt += " " + t("cl.mejor", { d: fmtDia(mejor.fecha), p: Math.round(mejor.prob) });
+    }
+    $("cl-resumen").textContent = txt;
   }
   const roClima = new ResizeObserver(() => renderClima());
   roClima.observe($("cl-pron"));
